@@ -92,7 +92,7 @@ describe('index route', () => {
     expect(typeof indexRoute.options.beforeLoad).toBe('function');
   });
 
-  it('renders landing page with Shop Now button on first visit', async () => {
+  it('renders the SoapForm landing on first visit', async () => {
     const router = createTestRouter();
 
     render(
@@ -102,12 +102,11 @@ describe('index route', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /shop now/i })).not.toBeNull();
+      expect(screen.getByRole('button', { name: /begin creating/i })).not.toBeNull();
     });
   });
 
-  it('renders SoapForm after landing is dismissed', async () => {
-    mockStorage.setItem('soap_visited', 'true');
+  it('skips the landing when Begin Creating is clicked', async () => {
     const router = createTestRouter();
 
     render(
@@ -117,10 +116,10 @@ describe('index route', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /shop now/i })).not.toBeNull();
+      expect(screen.getByRole('button', { name: /begin creating/i })).not.toBeNull();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /shop now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /begin creating/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Select your shape')).not.toBeNull();
@@ -135,10 +134,6 @@ describe('index route', () => {
         <RouterProvider router={router} />
       </HomeProvider>,
     );
-
-    await waitFor(() => {
-      fireEvent.click(screen.getByRole('button', { name: /shop now/i }));
-    });
 
     await waitFor(() => {
       expect(screen.getByText(/Made with love and nature/i)).not.toBeNull();

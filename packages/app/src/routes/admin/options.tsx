@@ -19,6 +19,7 @@ function validateField(field: Field, raw: unknown): number | string {
 
 export const Route = createFileRoute('/admin/options')({
   beforeLoad: () => {
+    document.title = 'Catalog Options · Admin · Lord of the Rinse';
     const store = useAdminStore.getState();
     if (store.isTokenExpired()) store.clearAuth();
     if (!store.isAuthenticated) {

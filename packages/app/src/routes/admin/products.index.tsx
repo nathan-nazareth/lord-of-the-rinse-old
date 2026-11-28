@@ -4,6 +4,7 @@ import { useAdminStore } from '@/stores/useAdminStore';
 
 export const Route = createFileRoute('/admin/products/')({
   beforeLoad: () => {
+    document.title = 'Products · Admin · Lord of the Rinse';
     const store = useAdminStore.getState();
     if (store.isTokenExpired()) store.clearAuth();
     if (!store.isAuthenticated) {

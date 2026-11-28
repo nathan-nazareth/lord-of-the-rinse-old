@@ -6,6 +6,7 @@ export const Route = createFileRoute('/admin/products/$id')({
   // Server-side route guard: an unauthenticated visitor never sees the
   // product detail page, so the route doesn't even render.
   beforeLoad: () => {
+    document.title = 'Product · Admin · Lord of the Rinse';
     const store = useAdminStore.getState();
     if (store.isTokenExpired()) store.clearAuth();
     if (!store.isAuthenticated) {

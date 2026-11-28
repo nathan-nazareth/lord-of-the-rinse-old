@@ -10,6 +10,11 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',
+    // Set CHROME_PATH to a local Chromium binary to skip `playwright install`
+    // (e.g. a chrome-headless-shell build already on the machine).
+    ...(process.env.CHROME_PATH
+      ? { launchOptions: { executablePath: process.env.CHROME_PATH } }
+      : {}),
   },
   projects: [
     {
@@ -18,7 +23,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: 'bunx vite --port 5173 --strictPort',
     port: 5173,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,

@@ -366,7 +366,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
             <img src="/logo.png" alt="Lord of the Rinse" className="w-20 h-20 object-contain" />
           </div>
           <p className="overline mb-5">Handcrafted with care</p>
-          <h2 className="text-display mb-4">Lord of the Rinse</h2>
+          <h1 className="text-display mb-4">Lord of the Rinse</h1>
           <p className="text-ink-500 text-lg mb-10 max-w-sm mx-auto font-body leading-relaxed">
             Choose your shape, scent, size, and natural additives to create your perfect organic
             soap.

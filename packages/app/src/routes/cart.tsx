@@ -12,14 +12,12 @@ function CartContent() {
     justOrdered,
     confirmationItemCount,
     handleDismissOrdered,
-    setShowLanding,
   } = useHomeContext();
 
   return (
     <CartPage
       cart={cart}
       onBackToForm={() => {
-        setShowLanding(false);
         navigate({ to: '/' });
       }}
       onCheckout={() => navigate({ to: '/checkout' })}

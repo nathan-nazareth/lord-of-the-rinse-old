@@ -4,6 +4,7 @@ import { LoginForm } from '@/components/admin/LoginForm';
 
 export const Route = createFileRoute('/admin/_index')({
   beforeLoad: () => {
+    document.title = 'Admin · Lord of the Rinse';
     const store = useAdminStore.getState();
     if (store.isTokenExpired()) {
       store.clearAuth();

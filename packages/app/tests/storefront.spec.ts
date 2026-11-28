@@ -1,23 +1,23 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Storefront - Homepage', () => {
-  test('loads and shows landing page with Shop Now button', async ({ page }) => {
+  test('loads and shows the SoapForm landing with Begin Creating button', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle(/Lord of the Rinse/);
 
-    // Landing page should show the "Shop Now" button
-    const shopNowButton = page.getByRole('button', { name: 'Shop Now' });
-    await expect(shopNowButton).toBeVisible();
+    // The builder's branded landing greets first-time visitors
+    const beginButton = page.getByRole('button', { name: 'Begin Creating' });
+    await expect(beginButton).toBeVisible();
 
     // Bulk discount text visible
     await expect(page.getByText('Bulk discounts available')).toBeVisible();
   });
 
-  test('clicking Shop Now reveals the soap form', async ({ page }) => {
+  test('clicking Begin Creating reveals the soap form', async ({ page }) => {
     await page.goto('/');
 
-    // Click Shop Now on the landing overlay
-    await page.getByRole('button', { name: 'Shop Now' }).click();
+    // Click Begin Creating on the landing section
+    await page.getByRole('button', { name: 'Begin Creating' }).click();
 
     // Soap form should become visible — look for the main content area
     const mainContent = page.locator('#main-content');
@@ -30,9 +30,6 @@ test.describe('Storefront - Homepage', () => {
 
   test('footer is visible on the form page', async ({ page }) => {
     await page.goto('/');
-
-    // Dismiss landing overlay
-    await page.getByRole('button', { name: 'Shop Now' }).click();
 
     const footer = page.locator('footer');
     await expect(footer).toBeVisible();

@@ -21,9 +21,6 @@ const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 interface HomeContextValue {
   cart: { items: CartItem[]; totalQuantity: number };
   formSectionRef: React.RefObject<HTMLDivElement | null>;
-  showLanding: boolean;
-  setShowLanding: (v: boolean) => void;
-  handleShopClick: () => void;
   handleAddToCart: (
     shape: string,
     scent: string,
@@ -67,7 +64,6 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const clearCart = useCartStore((s) => s.clearCart);
   const clearFormState = useFormStore((s) => s.clear);
-  const setVisited = useFormStore((s) => s.setVisited);
   // Read the catalog's discount tiers once per render so the Web3Forms
   // fallback email matches the totals the customer saw on the cart page
   // (admin-configured tiers, not the hardcoded defaults).
@@ -77,7 +73,6 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   const [confirmationItemCount, setConfirmationItemCount] = useState(0);
   const [lastOrderReference, setLastOrderReference] = useState('');
   const [justOrdered, setJustOrdered] = useState(false);
-  const [showLanding, setShowLanding] = useState(true);
   const [legacyCartCleared, setLegacyCartCleared] = useState(false);
   const [cartFullNotice, setCartFullNotice] = useState(false);
 
@@ -118,16 +113,6 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   const dismissCartFullNotice = useCallback(() => {
     setCartFullNotice(false);
   }, []);
-
-  const handleShopClick = useCallback(() => {
-    setShowLanding(false);
-    setVisited();
-    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
-    scrollTimeoutRef.current = setTimeout(() => {
-      scrollTimeoutRef.current = null;
-      formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  }, [setVisited]);
 
   const handleAddToCart = useCallback(
     (
@@ -282,9 +267,6 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
       value={{
         cart,
         formSectionRef,
-        showLanding,
-        setShowLanding,
-        handleShopClick,
         handleAddToCart,
         handleCheckout,
         handleDismissOrdered,

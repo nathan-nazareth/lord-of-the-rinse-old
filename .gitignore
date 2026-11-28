@@ -46,3 +46,9 @@ pnpm-lock.yaml
 **/.env
 **/.env.*
 !.env.example
+
+# Test coverage
+coverage
+
+# Local scratch
+.shots/
