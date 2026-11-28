@@ -10,6 +10,8 @@ if (!connectionString) {
 
 const client = postgres(connectionString, { max: 10, idle_timeout: 20 });
 
+// SIGINT/SIGTERM only: Bun fires beforeExit whenever the loop idles while the
+// server is still meant to be serving, which would kill the pool mid-request.
 let dbClientClosed = false;
 const shutdown = () => {
   if (dbClientClosed) return;
@@ -21,7 +23,6 @@ const shutdown = () => {
 
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
-process.once('beforeExit', shutdown);
 
 export const db = drizzle(client, { schema });
 

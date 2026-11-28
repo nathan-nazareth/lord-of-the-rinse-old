@@ -112,10 +112,16 @@ const port = Number(process.env.PORT) || 3001;
 const isMainModule = resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 
 if (isMainModule) {
-  const { serve } = await import('@hono/node-server');
-  serve({ fetch: app.fetch, port }, (info) => {
-    console.log(`@lotr/api running on http://localhost:${info.port}`);
-  });
+  // @hono/node-server rejects Hono's lightweight Responses under Bun
+  // ("Expected a Response object"), so serve through the runtime's own API.
+  if (globalThis.Bun) {
+    Bun.serve({ fetch: app.fetch, port });
+  } else {
+    const { serve } = await import('@hono/node-server');
+    serve({ fetch: app.fetch, port }, (info) => {
+      console.log(`@lotr/api running on http://localhost:${info.port}`);
+    });
+  }
 }
 
 export default app;
