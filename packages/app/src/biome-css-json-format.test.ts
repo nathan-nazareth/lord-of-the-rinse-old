@@ -3,6 +3,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+// Resolve the workspace's own Biome binary: bare `npx biome` is non-hermetic
+// and downloads an unrelated package when the binary isn't in the local
+// node_modules (biome is hoisted to the workspace root).
+const biomeBin = join(process.cwd(), '../../node_modules/@biomejs/biome/bin/biome');
+const biome = (args: string) =>
+  execSync(`node "${biomeBin}" ${args}`, {
+    encoding: 'utf-8',
+    cwd: process.cwd(),
+  });
+
 const biomeConfigPath = join(process.cwd(), 'biome.json');
 const biomeConfig = JSON.parse(readFileSync(biomeConfigPath, 'utf-8'));
 
@@ -34,10 +44,7 @@ describe('biome.json CSS and JSON formatter configuration', () => {
 
 describe('CSS files pass Biome format check', () => {
   it('index.css passes format check', () => {
-    const result = execSync('npx biome format index.css', {
-      encoding: 'utf-8',
-      cwd: process.cwd(),
-    });
+    const result = biome('format index.css');
     expect(result).toContain('No fixes applied');
   });
 });
@@ -47,10 +54,7 @@ describe('JSON files pass Biome format check', () => {
 
   for (const file of jsonFiles) {
     it(`${file} passes format check`, () => {
-      const result = execSync(`npx biome format ${file}`, {
-        encoding: 'utf-8',
-        cwd: process.cwd(),
-      });
+      const result = biome(`format ${file}`);
       expect(result).toContain('No fixes applied');
     });
   }
@@ -59,16 +63,10 @@ describe('JSON files pass Biome format check', () => {
 describe('Full-project format idempotency', () => {
   it('running format --write twice produces zero diff on second run', () => {
     // First write
-    execSync('npx biome format --write .', {
-      encoding: 'utf-8',
-      cwd: process.cwd(),
-    });
+    biome('format --write .');
 
     // Second write — should report no fixes
-    const result = execSync('npx biome format --write .', {
-      encoding: 'utf-8',
-      cwd: process.cwd(),
-    });
+    const result = biome('format --write .');
     expect(result).toContain('No fixes applied');
   });
 });
