@@ -2,69 +2,16 @@
 // The unit suite (checkout.test.ts) mocks @lotr/db, so the raw SQL has no
 // coverage anywhere else: advisory locks, FOR UPDATE reads, the unique
 // order-reference generation and the stock-allocation arithmetic.
-// Skips automatically when the database from .env.example is unreachable.
-// The pool binds DATABASE_URL at import time, so the assignment and the
-// imports must both stay at the top in this exact order.
-process.env.DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/lotr_test';
-
-import { readdirSync, readFileSync } from 'node:fs';
+// Skips automatically when the test database is unreachable.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-
-const { client } = await import('@lotr/db');
-const { default: app } = await import('../index');
-
-let reachable = true;
-try {
-  await client`select 1`;
-} catch {
-  reachable = false;
-}
-
-const TABLES = [
-  'notification_attempts',
-  'order_lines',
-  'stock_movements',
-  'orders',
-  'variant_attributes',
-  'soap_variants',
-  'catalog_attributes',
-  'commerce_settings',
-];
-
-const migrationsDir = new URL('../../../db/drizzle/', import.meta.url);
-
-async function applyMigrations() {
-  const [row] = await client`select to_regclass('public.orders') is not null as has_orders`;
-  if (row?.has_orders) return;
-  for (const file of readdirSync(migrationsDir).sort()) {
-    if (!file.endsWith('.sql')) continue;
-    const raw = readFileSync(new URL(file, migrationsDir), 'utf-8');
-    for (const stmt of raw.split('--> statement-breakpoint')) {
-      const trimmed = stmt.trim();
-      if (trimmed.length > 0) await client.unsafe(trimmed);
-    }
-  }
-}
-
-async function seedVariant(
-  opts: { unitPrice?: string; enabled?: boolean; archived?: boolean; stock?: number } = {},
-): Promise<string> {
-  const { unitPrice = '12.50', enabled = true, archived = false, stock = 0 } = opts;
-  const slug = `test-variant-${crypto.randomUUID()}`;
-  const [variant] = await client`
-    insert into soap_variants (name, slug, unit_price, enabled, archived)
-    values ('Test Variant', ${slug}, ${unitPrice}, ${enabled}, ${archived})
-    returning id
-  `;
-  if (stock > 0) {
-    await client`
-      insert into stock_movements (variant_id, type, quantity, reason)
-      values (${variant.id}, 'production', ${stock}, 'integration-test seed')
-    `;
-  }
-  return variant.id;
-}
+import {
+  app,
+  applyMigrations,
+  client,
+  reachable,
+  resetTables,
+  seedVariant,
+} from '../test-utils/test-server';
 
 function postCheckout(items: Array<{ variantId: string; quantity: number }>) {
   return app.request('/api/checkout', {
@@ -89,18 +36,17 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
   });
 
   beforeEach(async () => {
-    await client.unsafe(`truncate ${TABLES.join(', ')} cascade`);
+    await resetTables();
   });
 
   afterAll(async () => {
     await client.end({ timeout: 5 });
-    client.end({ timeout: 5 }).catch(() => {});
   });
 
   it('creates an order with a unique reference, order lines and a stock allocation', async () => {
-    const variantId = await seedVariant({ unitPrice: '12.50', stock: 5 });
+    const variant = await seedVariant({ unitPrice: '12.50', stock: 5 });
 
-    const response = await postCheckout([{ variantId, quantity: 2 }]);
+    const response = await postCheckout([{ variantId: variant.id, quantity: 2 }]);
     expect(response.status).toBe(201);
     const body = (await response.json()) as { reference: string; status: string };
     expect(body.status).toBe('new');
@@ -123,21 +69,21 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
     expect(line.quantity_to_produce).toBe(0);
 
     const [movement] = await client`
-      select quantity, type from stock_movements where variant_id = ${variantId} and type = 'allocation'
+      select quantity, type from stock_movements where variant_id = ${variant.id} and type = 'allocation'
     `;
     expect(movement.quantity).toBe(-2);
   });
 
   it('allocates from stock only up to the available balance and marks the rest for production', async () => {
-    const variantId = await seedVariant({ stock: 3 });
+    const variant = await seedVariant({ stock: 3 });
 
-    const response = await postCheckout([{ variantId, quantity: 10 }]);
+    const response = await postCheckout([{ variantId: variant.id, quantity: 10 }]);
     expect(response.status).toBe(201);
 
     const [line] = await client`
       select allocated_from_stock, quantity_to_produce
       from order_lines join orders on orders.id = order_lines.order_id
-      where variant_id = ${variantId}
+      where variant_id = ${variant.id}
     `;
     expect(line.allocated_from_stock).toBe(3);
     expect(line.quantity_to_produce).toBe(7);
@@ -147,10 +93,10 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
     const disabled = await seedVariant({ enabled: false });
     const archived = await seedVariant({ archived: true });
 
-    const resDisabled = await postCheckout([{ variantId: disabled, quantity: 1 }]);
+    const resDisabled = await postCheckout([{ variantId: disabled.id, quantity: 1 }]);
     expect(resDisabled.status).toBe(400);
 
-    const resArchived = await postCheckout([{ variantId: archived, quantity: 1 }]);
+    const resArchived = await postCheckout([{ variantId: archived.id, quantity: 1 }]);
     expect(resArchived.status).toBe(400);
 
     const [count] = await client`select count(*)::int as n from orders`;
@@ -158,13 +104,13 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
   });
 
   it('hands out unique references under concurrent checkouts', async () => {
-    const variantId = await seedVariant({ stock: 4 });
+    const variant = await seedVariant({ stock: 4 });
 
     // 8 concurrent checkouts of the same variant: the per-date advisory
     // lock must serialize reference generation so every order gets its
     // own sequence number.
     const responses = await Promise.all(
-      Array.from({ length: 8 }, () => postCheckout([{ variantId, quantity: 1 }])),
+      Array.from({ length: 8 }, () => postCheckout([{ variantId: variant.id, quantity: 1 }])),
     );
     for (const response of responses) {
       expect(response.status).toBe(201);
@@ -178,10 +124,10 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
   });
 
   it('never allocates more than the available stock across concurrent checkouts', async () => {
-    const variantId = await seedVariant({ stock: 3 });
+    const variant = await seedVariant({ stock: 3 });
 
     const responses = await Promise.all(
-      Array.from({ length: 6 }, () => postCheckout([{ variantId, quantity: 2 }])),
+      Array.from({ length: 6 }, () => postCheckout([{ variantId: variant.id, quantity: 2 }])),
     );
     for (const response of responses) {
       expect(response.status).toBe(201);
@@ -192,12 +138,12 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
     // goes negative.
     const [allocation] = await client`
       select coalesce(sum(quantity), 0)::int as allocated
-      from stock_movements where variant_id = ${variantId} and type = 'allocation'
+      from stock_movements where variant_id = ${variant.id} and type = 'allocation'
     `;
     expect(allocation.allocated).toBeGreaterThanOrEqual(-3);
     const [balance] = await client`
       select coalesce(sum(quantity), 0)::int as balance
-      from stock_movements where variant_id = ${variantId}
+      from stock_movements where variant_id = ${variant.id}
     `;
     expect(balance.balance).toBeGreaterThanOrEqual(0);
 
@@ -211,13 +157,13 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
   });
 
   it('applies admin-configured discount tiers to the order total', async () => {
-    const variantId = await seedVariant({ unitPrice: '10.00' });
+    const variant = await seedVariant({ unitPrice: '10.00' });
     await client`
       insert into commerce_settings (key, value)
       values ('discount_tiers', ${JSON.stringify([{ minItems: 3, percent: 10 }])})
     `;
 
-    const response = await postCheckout([{ variantId, quantity: 3 }]);
+    const response = await postCheckout([{ variantId: variant.id, quantity: 3 }]);
     expect(response.status).toBe(201);
 
     const [order] = await client`select total from orders limit 1`;
@@ -226,9 +172,9 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
   });
 
   it('records a pending notification attempt for every order', async () => {
-    const variantId = await seedVariant();
+    const variant = await seedVariant();
 
-    await postCheckout([{ variantId, quantity: 1 }]);
+    await postCheckout([{ variantId: variant.id, quantity: 1 }]);
 
     const [attempt] = await client`
       select provider, status, attempts from notification_attempts limit 1

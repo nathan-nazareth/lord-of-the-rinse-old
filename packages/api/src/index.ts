@@ -1,7 +1,7 @@
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { adminAuth } from './middleware/admin-auth';
 import { rateLimit } from './middleware/rate-limit';
 import adminAuthRoutes from './routes/admin-auth';
@@ -40,7 +40,9 @@ if (corsOrigin === '*' && process.env.CORS_ALLOW_CREDENTIALS === 'true') {
 
 const devOrigins = ['http://localhost:3000', 'http://localhost:5173'];
 const originSetting: string | string[] = corsOrigin
-  ? (corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()))
+  ? corsOrigin === '*'
+    ? '*'
+    : corsOrigin.split(',').map((s) => s.trim())
   : devOrigins;
 
 app.use(

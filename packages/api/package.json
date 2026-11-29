@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --watch src/index.ts",
+    "lint": "biome lint .",
     "test": "vitest run",
     "test:watch": "vitest --watch"
   },

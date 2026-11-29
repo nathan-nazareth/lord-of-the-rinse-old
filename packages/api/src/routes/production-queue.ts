@@ -1,4 +1,4 @@
-import { db, sql } from '@lotr/db';
+import { db } from '@lotr/db';
 import { orderLines, orders } from '@lotr/db/schema';
 import { and, eq, gt, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';

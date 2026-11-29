@@ -19,6 +19,9 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // The integration suites share one database and truncate it between
+    // tests, so the files must not run in parallel.
+    fileParallelism: false,
     env: {
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
       ADMIN_TOKEN_SECRET: 'test-secret-do-not-use-in-prod-must-be-32-chars',
