@@ -12,6 +12,7 @@ dist
 dist-ssr
 api/_handler.js
 *.local
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*
