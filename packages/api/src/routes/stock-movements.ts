@@ -26,9 +26,12 @@ stockMovementsRoutes.get('/', async (c) => {
 
   if (type) {
     const parsed = movementTypeSchema.safeParse(type);
-    if (parsed.success) {
-      conditions.push(eq(stockMovements.type, parsed.data));
+    // An unknown type is a client error. Silently dropping the filter
+    // would answer with every movement instead of the requested ones.
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid "type" filter' }, 400);
     }
+    conditions.push(eq(stockMovements.type, parsed.data));
   }
 
   if (from) {
