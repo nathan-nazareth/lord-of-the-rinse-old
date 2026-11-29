@@ -1,20 +1,111 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Lord of the Rinse
 
-# Run and deploy your AI Studio app
+Organic soap builder. Customers configure a soap (shape, scent, colour, size, lavender
+pieces), add it to a cart and check out. The order lands in Postgres and the shop is
+notified through Web3Forms. A separate admin panel manages the catalog, stock and
+pricing.
 
-This contains everything you need to run your app locally.
+## Stack
 
-View your app in AI Studio: https://ai.studio/apps/drive/1F44U6P9lepYTx9JttqV__-yNhrvrJlq0
+| Layer    | Choice                                                                 |
+| -------- | ---------------------------------------------------------------------- |
+| Frontend | React 19, Vite 6, TanStack Router, TanStack Query, Zustand, Tailwind 4 |
+| Backend  | Hono, Drizzle ORM, Postgres, better-auth                                |
+| Shared   | Zod schemas used by both the API and the app                            |
+| Tooling  | Bun workspaces, Biome, Vitest, Playwright                               |
 
-## Run Locally
+## Repository layout
 
-**Prerequisites:**  Node.js
+```text
+packages/
+  app/      React storefront and admin panel (Vite, port 3000)
+  api/      Hono API (port 3001)
+  db/       Drizzle schema, migrations, seed scripts
+  shared/   Zod schemas and types shared by app and api
+```
 
+## Prerequisites
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- [Bun](https://bun.sh) (the repo uses `bun.lock`; do not use npm or pnpm)
+- Postgres 14+ reachable on `localhost:5432`
+
+## Local setup
+
+```bash
+bun install
+
+# Create the databases (the API and the integration tests each use one).
+createdb lotr
+createdb lotr_test
+
+# Apply the schema.
+bun run --filter @lotr/db migrate
+
+# Optional: seed the admin options used by the admin panel.
+bun run --filter @lotr/db admin:seed
+
+# Copy the environment templates and fill in the values.
+cp packages/api/.env.example packages/api/.env
+cp packages/app/.env.example packages/app/.env.local
+```
+
+`packages/api/.env` needs at least `DATABASE_URL`, `ADMIN_PASSWORD` (16+ characters),
+`ADMIN_TOKEN_SECRET` and `BETTER_AUTH_SECRET`. Generate the secrets with
+`openssl rand -base64 32`.
+
+## Running
+
+```bash
+bun run dev      # app on http://localhost:3000, proxies /api to :3001
+bun run dev:api  # API on http://localhost:3001
+```
+
+The Vite dev server proxies `/api/*` to the API, so the storefront needs no extra
+configuration in development. In production `VITE_API_URL` stays empty and the
+`/api/*` rewrite in `vercel.json` points at the deployed API.
+
+## Commands
+
+| Command                | What it does                                            |
+| ---------------------- | ------------------------------------------------------- |
+| `bun run dev`          | Start the storefront dev server                          |
+| `bun run dev:api`      | Start the API server                                    |
+| `bun run build`        | Build the app into `dist/` and bundle the API handler   |
+| `bun run lint`         | Biome lint across app, api, db and shared               |
+| `bun run format`       | Biome format the app with write                         |
+| `bun run test`         | Vitest for the app                                      |
+| `bun run test:e2e`     | Playwright end-to-end tests                             |
+| `bun run --filter @lotr/api test` | Vitest for the API (unit + integration)     |
+
+### Tests
+
+- **Unit** (`packages/app`, `packages/api`, `packages/shared`): Vitest, co-located
+  `*.test.ts(x)` files.
+- **Integration** (`packages/api/src/routes/*.integration.test.ts`): run against a real
+  Postgres, which is the only way to exercise advisory locks, row locks and unique
+  constraints. They need `TEST_DATABASE_URL` and skip when the database is
+  unreachable. Create it once with `createdb lotr_test`; the suite applies the
+  migrations itself.
+- **End-to-end** (`packages/app/tests`): Playwright against the dev server.
+
+The API test files share one database, so `packages/api/vitest.config.ts` disables
+file parallelism.
+
+## Admin panel
+
+The panel lives at `/admin` inside the app. It authenticates against
+`POST /api/admin/auth/login` with `ADMIN_PASSWORD` and receives a short-lived HMAC
+token (`ADMIN_TOKEN_SECRET`). Public sign-up through better-auth is disabled; customer
+accounts are provisioned out of band.
+
+## Domain notes
+
+- Order references are `LOR-YYYYMMDD-NNNN`, allocated under a Postgres advisory lock so
+  concurrent checkouts never collide.
+- Stock is a ledger (`stock_movements`), not a counter. A checkout allocates what is on
+  hand and marks the remainder as `quantity_to_produce`; cancelling an order posts a
+  `cancellation_restock` movement.
+- Order status moves along `new → processing → fulfilled`, with `cancelled` reachable
+  from the first two states.
+
+`CONTEXT.md` holds the glossary and the recorded decisions.
