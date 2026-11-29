@@ -20,11 +20,14 @@ export default defineConfig(() => {
       },
     },
     plugins: [
-      react(),
+      // The router plugin must be registered before the react plugin;
+      // otherwise autoCodeSplitting silently no-ops.
       TanStackRouterVite({
         routesDirectory: './src/routes',
         generatedRouteTree: './src/routeTree.gen.ts',
+        autoCodeSplitting: true,
       }),
+      react(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['logo.png'],
