@@ -19,6 +19,7 @@
     "hono": "^4.7.0"
   },
   "devDependencies": {
+    "@types/bun": "^1.2.0",
     "@types/node": "^22.14.0",
     "typescript": "~5.8.2",
     "vitest": "^4.1.6"

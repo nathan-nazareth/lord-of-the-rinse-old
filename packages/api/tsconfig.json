@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node", "vitest/globals"],
+    "types": ["node", "bun", "vitest/globals"],
     "outDir": "dist",
     "paths": {
       "@lotr/db": ["../db/src/index.ts"],
