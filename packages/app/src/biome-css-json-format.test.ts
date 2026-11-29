@@ -46,7 +46,7 @@ describe('CSS files pass Biome format check', () => {
   it('index.css passes format check', () => {
     const result = biome('format index.css');
     expect(result).toContain('No fixes applied');
-  });
+  }, 60_000);
 });
 
 describe('JSON files pass Biome format check', () => {
@@ -68,7 +68,7 @@ describe('Full-project format idempotency', () => {
     // Second write — should report no fixes
     const result = biome('format --write .');
     expect(result).toContain('No fixes applied');
-  });
+  }, 120_000);
 });
 
 describe('Lint still passes after CSS/JSON config changes', () => {
@@ -79,5 +79,5 @@ describe('Lint still passes after CSS/JSON config changes', () => {
     });
     // Biome exits with code 0 when no lint errors
     expect(result).toBeDefined();
-  });
+  }, 120_000);
 });

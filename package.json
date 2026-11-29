@@ -14,7 +14,7 @@
     "lint": "bun run --filter @lotr/app lint && bun run --filter @lotr/api lint && bun run --filter @lotr/db lint && bun run --filter @lotr/shared lint",
     "format": "bun run --filter @lotr/app format",
     "format:check": "bun run --filter @lotr/app format:check",
-    "test": "bun run --filter @lotr/app test",
+    "test": "bun run --filter @lotr/app test && bun run --filter @lotr/api test && bun run --filter @lotr/db test && bun run --filter @lotr/shared test",
     "test:e2e": "bun run --filter @lotr/app test:e2e",
     "test:ui": "bun run --filter @lotr/app test:ui",
     "test:watch": "bun run --filter @lotr/app test:watch",
