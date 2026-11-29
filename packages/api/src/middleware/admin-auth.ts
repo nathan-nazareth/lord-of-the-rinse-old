@@ -15,6 +15,13 @@ export const adminAuth: MiddlewareHandler = async (c, next) => {
     return c.json({ error: 'Unauthorized' }, 401);
   }
 
+  // A deployment without the signing secret cannot verify anything. Say so
+  // instead of letting the verification throw and surface as a 500.
+  if (!process.env.ADMIN_TOKEN_SECRET) {
+    console.error('[admin-auth] misconfigured: ADMIN_TOKEN_SECRET is required');
+    return c.json({ error: 'Admin API is not configured' }, 503);
+  }
+
   const payload = verifyAdminToken(token);
 
   if (!payload) {

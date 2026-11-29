@@ -48,7 +48,15 @@ adminAuthRoutes.post('/login', rateLimit({ windowMs: 60_000, max: 5 }), async (c
     return c.json({ error: 'Invalid password' }, 401);
   }
 
-  return c.json({ token: signAdminToken('admin'), expiresIn: 60 * 60 * 8 });
+  let token: string;
+  try {
+    token = signAdminToken('admin');
+  } catch (err) {
+    console.error('[admin-auth] misconfigured:', err);
+    return c.json({ error: 'Admin login is not configured' }, 503);
+  }
+
+  return c.json({ token, expiresIn: 60 * 60 * 8 });
 });
 
 export default adminAuthRoutes;

@@ -1,12 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET;
-
 function getSecret(): string {
-  if (!ADMIN_TOKEN_SECRET) {
+  // Read at call time so the value cannot drift from what the middleware
+  // checked before the module was imported.
+  const secret = process.env.ADMIN_TOKEN_SECRET;
+  if (!secret) {
     throw new Error('ADMIN_TOKEN_SECRET is required (generate with `openssl rand -base64 32`)');
   }
-  return ADMIN_TOKEN_SECRET;
+  return secret;
 }
 
 const MAX_AGE_MS = 1000 * 60 * 60 * 8;
