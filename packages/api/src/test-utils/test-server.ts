@@ -11,8 +11,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 const { client } = await import('@lotr/db');
 const { default: app } = await import('../index');
+const { signAdminToken } = await import('../lib/auth-token');
 
 export { app, client };
+
+/** Bearer token for the admin routes, signed with the test secret. */
+export function adminToken(): string {
+  return signAdminToken('admin');
+}
 
 export const TABLES = [
   'notification_attempts',
