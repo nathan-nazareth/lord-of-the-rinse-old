@@ -129,9 +129,10 @@ function setupSelectChain(result: unknown) {
     from: vi.fn(() => ({
       where: vi.fn(() => {
         const innerChain = {
-          orderBy: vi.fn(() => Promise.resolve(result)),
-          groupBy: vi.fn(() => Promise.resolve(result)),
-          for: vi.fn(() => Promise.resolve(result)),
+          orderBy: vi.fn(() => innerChain),
+          groupBy: vi.fn(() => innerChain),
+          for: vi.fn(() => innerChain),
+          limit: vi.fn(() => Promise.resolve(result)),
           then: (onFulfilled: (v: unknown) => unknown) => Promise.resolve(result).then(onFulfilled),
         };
         return innerChain;

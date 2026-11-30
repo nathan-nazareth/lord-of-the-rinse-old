@@ -37,7 +37,10 @@ ordersRoutes.get('/', async (c) => {
     .select()
     .from(orders)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(orders.createdAt));
+    .orderBy(desc(orders.createdAt))
+    // The operator reads this list top-down; cap it so a year of orders
+    // cannot turn the admin dashboard into a full-table JSON dump.
+    .limit(500);
 
   return c.json({ orders: result });
 });

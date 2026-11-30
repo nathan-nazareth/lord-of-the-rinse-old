@@ -54,7 +54,10 @@ stockMovementsRoutes.get('/', async (c) => {
     .select()
     .from(stockMovements)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(stockMovements.createdAt));
+    .orderBy(desc(stockMovements.createdAt))
+    // Movement history grows forever; hand the operator the recent tail
+    // instead of every row ever written.
+    .limit(500);
 
   return c.json({ movements });
 });
