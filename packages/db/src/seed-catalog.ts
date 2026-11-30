@@ -132,10 +132,11 @@ async function main() {
             .values({ name, slug, unitPrice: priceFor(grams, scent.premium, variant.addon), enabled: true })
             .returning();
 
+          const sizeSlug = sizeSlugs.get(String(grams));
           const links = [
             bySlug.get(shape.slug),
             bySlug.get(scent.slug),
-            bySlug.get(sizeSlugs.get(String(grams))),
+            ...(sizeSlug ? [bySlug.get(sizeSlug)] : []),
             ...(variant.addon ? [bySlug.get(ADDON.slug)] : []),
           ].filter((a): a is NonNullable<typeof a> => Boolean(a));
 

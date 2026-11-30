@@ -9,6 +9,7 @@
     "build-e2e": "bunx --bun vite build && node -e \"require('fs').cpSync('../../api','./dist/api',{recursive:true})\"",
     "preview": "bunx --bun vite preview",
     "lint": "biome lint .",
+    "typecheck": "tsc",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",

@@ -12,6 +12,7 @@
     "build": "bun run --filter @lotr/app build && node -e \"require('fs').cpSync('packages/app/dist','dist',{recursive:true})\" && bun build packages/api/src/vercel-entry.ts --outfile=api/_handler.js --target=node --format=esm",
     "preview": "bun run --filter @lotr/app preview",
     "lint": "bun run --filter @lotr/app lint && bun run --filter @lotr/api lint && bun run --filter @lotr/db lint && bun run --filter @lotr/shared lint",
+    "typecheck": "bun run --filter @lotr/app typecheck && bun run --filter @lotr/api typecheck && bun run --filter @lotr/db typecheck && bun run --filter @lotr/shared typecheck",
     "format": "bun run --filter @lotr/app format",
     "format:check": "bun run --filter @lotr/app format:check",
     "test": "bun run --filter @lotr/app test && bun run --filter @lotr/api test && bun run --filter @lotr/db test && bun run --filter @lotr/shared test",
