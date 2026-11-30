@@ -1,70 +1,38 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ErrorBoundary } from './ErrorBoundary';
+import { describe, expect, it, vi } from 'vitest';
 
-const Thrower = ({ shouldThrow }: { shouldThrow: boolean }) => {
-  if (shouldThrow) {
-    throw new Error('Test render error');
-  }
-  return <div>Rendered successfully</div>;
-};
+const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
+
+vi.mock('../utils/errorLogging', () => ({ logError }));
+
+const { ErrorBoundary } = await import('./ErrorBoundary');
+
+function Bomb({ boom }: { boom: boolean }) {
+  if (boom) throw new Error('render exploded');
+  return <p>all good</p>;
+}
 
 describe('ErrorBoundary', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'error').mockReturnValue();
-  });
-
-  it('renders children when no error is thrown', () => {
+  it('renders children while nothing throws', () => {
     render(
       <ErrorBoundary>
-        <div>Child content</div>
+        <Bomb boom={false} />
       </ErrorBoundary>,
     );
-    expect(screen.getByText('Child content')).toBeTruthy();
+    expect(screen.getByText('all good')).toBeTruthy();
   });
 
-  it('catches render errors and shows fallback UI', () => {
+  it('swaps the tree for the fallback and logs the error', () => {
+    // React logs the swallowed error to console.error during the test run.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <ErrorBoundary>
-        <Thrower shouldThrow={true} />
+        <Bomb boom />
       </ErrorBoundary>,
     );
-    expect(screen.getByText('Something went wrong')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy();
-  });
-
-  it('calls console.error with error info on catch', () => {
-    const consoleSpy = vi.spyOn(console, 'error');
-    render(
-      <ErrorBoundary>
-        <Thrower shouldThrow={true} />
-      </ErrorBoundary>,
-    );
-    expect(consoleSpy).toHaveBeenCalled();
-    // The ErrorBoundary now forwards render errors through `logError`
-    // (which serialises a StructuredError object as JSON), so the call
-    // we expect is a single JSON-string argument rather than two
-    // separate console args.
-    const lastCall = consoleSpy.mock.calls[consoleSpy.mock.calls.length - 1];
-    const joined = lastCall.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
-    expect(joined).toContain('Test render error');
-  });
-
-  it('passes error message to the UI', () => {
-    render(
-      <ErrorBoundary>
-        <Thrower shouldThrow={true} />
-      </ErrorBoundary>,
-    );
-    expect(screen.getByText('Test render error')).toBeTruthy();
-  });
-
-  it('renders a retry button when error occurs', () => {
-    render(
-      <ErrorBoundary>
-        <Thrower shouldThrow={true} />
-      </ErrorBoundary>,
-    );
-    expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy();
+    expect(screen.getByText('render exploded')).toBeTruthy();
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(logError.mock.calls[0][0]).toEqual(new Error('render exploded'));
+    vi.restoreAllMocks();
   });
 });

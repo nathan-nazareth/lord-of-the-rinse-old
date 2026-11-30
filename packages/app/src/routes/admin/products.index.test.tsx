@@ -21,7 +21,9 @@ vi.mock('@tanstack/react-router', () => ({
 
 import { Route } from './products.index';
 
-const product = (partial: Partial<{ id: string; name: string; shape: string; scent: string; color: string }>) => ({
+const product = (
+  partial: Partial<{ id: string; name: string; shape: string; scent: string; color: string }>,
+) => ({
   id: 'prod-1',
   name: 'Oval Lemongrass',
   shape: 'oval',
@@ -82,7 +84,13 @@ describe('admin products index route', () => {
     vi.mocked(useAdminProducts).mockReturnValue({
       data: [
         product({}),
-        product({ id: 'prod-2', name: 'Round Lavender', shape: 'round', scent: 'lavender', color: 'purple' }),
+        product({
+          id: 'prod-2',
+          name: 'Round Lavender',
+          shape: 'round',
+          scent: 'lavender',
+          color: 'purple',
+        }),
       ],
       isLoading: false,
       error: null,

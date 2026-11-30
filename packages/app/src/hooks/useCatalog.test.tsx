@@ -31,7 +31,9 @@ describe('useCatalog', () => {
   });
 
   it('returns the parsed catalog payload', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify(catalogPayload), { status: 200 }));
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(catalogPayload), { status: 200 }),
+    );
     const { result } = render();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(catalogPayload);

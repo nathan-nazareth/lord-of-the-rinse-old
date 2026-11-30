@@ -49,9 +49,9 @@ beforeEach(() => {
     authToken: 'tok',
     tokenExpiresAt: Date.now() + 60_000,
   });
-  vi.mocked(useCatalog).mockReturnValue(catalogWith([
-    { minItems: 3, percent: 10 },
-  ]) as unknown as ReturnType<typeof useCatalog>);
+  vi.mocked(useCatalog).mockReturnValue(
+    catalogWith([{ minItems: 3, percent: 10 }]) as unknown as ReturnType<typeof useCatalog>,
+  );
   vi.mocked(useUpdateDiscountTiers).mockReturnValue(mutation() as never);
   vi.mocked(useResetDiscountTiers).mockReturnValue(mutation() as never);
 });
@@ -78,9 +78,13 @@ describe('admin discounts page', () => {
 
   it('blocks saving invalid tiers and shows the validation error', () => {
     renderPage();
-    fireEvent.change(screen.getByLabelText('Tier 1 discount percent'), { target: { value: '150' } });
+    fireEvent.change(screen.getByLabelText('Tier 1 discount percent'), {
+      target: { value: '150' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save tiers' }));
-    const update = vi.mocked(useUpdateDiscountTiers).mock.results[0].value as { mutate: (...args: unknown[]) => void };
+    const update = vi.mocked(useUpdateDiscountTiers).mock.results[0].value as {
+      mutate: (...args: unknown[]) => void;
+    };
     expect(update.mutate).not.toHaveBeenCalled();
     expect(screen.getByText('Every tier needs a discount between 0 and 100 percent.')).toBeTruthy();
   });
@@ -88,7 +92,9 @@ describe('admin discounts page', () => {
   it('restores platform defaults through the reset mutation', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Restore platform defaults' }));
-    const reset = vi.mocked(useResetDiscountTiers).mock.results[0].value as { mutate: (...args: unknown[]) => void };
+    const reset = vi.mocked(useResetDiscountTiers).mock.results[0].value as {
+      mutate: (...args: unknown[]) => void;
+    };
     expect(reset.mutate).toHaveBeenCalled();
   });
 });
