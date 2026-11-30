@@ -1,13 +1,37 @@
 import { db } from '@lotr/db';
 import { commerceSettings } from '@lotr/db/schema';
-import { settingsUpdateSchema } from '@lotr/shared/schemas';
+import { discountTiersSchema, settingsUpdateSchema } from '@lotr/shared/schemas';
 import { eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { MAX_TIERS_VALUE_BYTES } from '../lib/discount-tiers';
 import { adminAuth } from '../middleware/admin-auth';
 
 const MAX_VALUE_LENGTH = 8192;
 const MAX_KEY_LENGTH = 100;
 const MAX_BATCH_SIZE = 100;
+
+// The discount tiers setting is structured data with its own schema: the
+// catalog and checkout resolve it through resolveDiscountTiers, which falls
+// back to the platform defaults when the stored value is invalid. Validating
+// at this write boundary turns what would be a silent "saved but ignored"
+// fallback into a 422 the admin can act on.
+function validateTiersValue(key: string, value: string): string | null {
+  if (key !== 'discount_tiers') return null;
+  if (value.length > MAX_TIERS_VALUE_BYTES) {
+    return `discount_tiers must be ≤ ${MAX_TIERS_VALUE_BYTES} bytes`;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return 'discount_tiers must be a JSON array of tiers';
+  }
+  const result = discountTiersSchema.safeParse(parsed);
+  if (!result.success) {
+    return 'discount_tiers must be an array of { minItems: positive integer, percent: 0-100 }';
+  }
+  return null;
+}
 
 const settings = new Hono();
 
@@ -62,6 +86,11 @@ settings.put('/', async (c) => {
     );
   }
 
+  const tiersError = validateTiersValue(key, value);
+  if (tiersError) {
+    return c.json({ error: tiersError }, 422);
+  }
+
   const [upserted] = await db
     .insert(commerceSettings)
     .values({ key, value })
@@ -100,7 +129,12 @@ settings.put('/batch', async (c) => {
       if (r.data.key.length > MAX_KEY_LENGTH || r.data.value.length > MAX_VALUE_LENGTH) {
         rejected.push({ index, issues: 'oversize' });
       } else {
-        validated.push(r.data);
+        const tiersError = validateTiersValue(r.data.key, r.data.value);
+        if (tiersError) {
+          rejected.push({ index, issues: tiersError });
+        } else {
+          validated.push(r.data);
+        }
       }
     } else {
       rejected.push({ index, issues: r.error.issues });

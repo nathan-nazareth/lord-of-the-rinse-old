@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEmail, validateName, validatePhone } from './validators';
+import { parseDiscountTiers, validateEmail, validateName, validatePhone } from './validators';
 
 describe('validateEmail', () => {
   it('returns true for a valid email', () => {
@@ -76,5 +76,65 @@ describe('validateName', () => {
 
   it('returns true after trimming leading/trailing whitespace', () => {
     expect(validateName('  Jo  ')).toBe(true);
+  });
+});
+
+describe('parseDiscountTiers', () => {
+  it('parses valid tiers', () => {
+    const result = parseDiscountTiers([
+      { minItems: '4', percent: '15' },
+      { minItems: '2', percent: '10' },
+    ]);
+    expect(result).toEqual({
+      tiers: [
+        { minItems: 4, percent: 15 },
+        { minItems: 2, percent: 10 },
+      ],
+    });
+  });
+
+  it('ignores blank rows', () => {
+    const result = parseDiscountTiers([
+      { minItems: '2', percent: '10' },
+      { minItems: '', percent: '' },
+    ]);
+    expect(result).toEqual({ tiers: [{ minItems: 2, percent: 10 }] });
+  });
+
+  it('accepts an empty list, which turns bulk discounts off', () => {
+    expect(parseDiscountTiers([])).toEqual({ tiers: [] });
+  });
+
+  it('rejects a threshold below one item', () => {
+    const result = parseDiscountTiers([{ minItems: '0', percent: '10' }]);
+    expect(result).toHaveProperty('error');
+  });
+
+  it('rejects a fractional threshold', () => {
+    const result = parseDiscountTiers([{ minItems: '2.5', percent: '10' }]);
+    expect(result).toHaveProperty('error');
+  });
+
+  it('rejects a non-numeric threshold', () => {
+    const result = parseDiscountTiers([{ minItems: 'two', percent: '10' }]);
+    expect(result).toHaveProperty('error');
+  });
+
+  it('rejects a percentage above 100', () => {
+    const result = parseDiscountTiers([{ minItems: '2', percent: '120' }]);
+    expect(result).toHaveProperty('error');
+  });
+
+  it('rejects a negative percentage', () => {
+    const result = parseDiscountTiers([{ minItems: '2', percent: '-5' }]);
+    expect(result).toHaveProperty('error');
+  });
+
+  it('rejects two tiers starting at the same item count', () => {
+    const result = parseDiscountTiers([
+      { minItems: '2', percent: '10' },
+      { minItems: '2', percent: '20' },
+    ]);
+    expect(result).toHaveProperty('error');
   });
 });

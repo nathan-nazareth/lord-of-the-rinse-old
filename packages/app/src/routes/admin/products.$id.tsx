@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useParams } from '@tanstack/react-router';
+import { AdminNav } from '@/components/admin/AdminNav';
 import { useAdminProducts } from '@/hooks/useAdminCatalog';
 import { useAdminStore } from '@/stores/useAdminStore';
 
@@ -48,10 +49,8 @@ function AdminProductDetail() {
 
   return (
     <div className="p-6">
-      <Link to="/admin/products" className="text-amber-600 hover:underline text-sm">
-        ← Back
-      </Link>
-      <h1 className="text-2xl font-semibold mt-2 mb-4">{product.name}</h1>
+      <AdminNav />
+      <h1 className="text-2xl font-semibold mt-4 mb-4">{product.name}</h1>
       <dl className="space-y-1 text-sm">
         <div>
           <dt className="inline font-medium">Shape: </dt>

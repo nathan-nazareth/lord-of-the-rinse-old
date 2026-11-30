@@ -60,7 +60,11 @@ if (!globalScope[REGISTRATION_KEY]) {
   globalScope[REGISTRATION_KEY] = true;
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
-  process.once('beforeExit', shutdown);
+  // No 'beforeExit' hook: it fires whenever the event loop drains, not
+  // when the process exits. Under `bun --watch` (and on any idle loop)
+  // it closed the shared libsql client while the server was still
+  // serving, and every later admin query failed with CLIENT_CLOSED.
+  // The OS reclaims the file handle when the process really exits.
 }
 
 export { adminSchema, adminClient };

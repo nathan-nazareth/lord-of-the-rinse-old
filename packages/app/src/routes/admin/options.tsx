@@ -1,4 +1,5 @@
-import { createFileRoute, Link, redirect } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { AdminNav } from '@/components/admin/AdminNav';
 import * as React from 'react';
 import { useAdminOptions, useUpdateAdminOptions } from '@/hooks/useAdminCatalog';
 import { useAdminStore } from '@/stores/useAdminStore';
@@ -40,10 +41,8 @@ function AdminOptionsPage() {
 
   return (
     <div className="p-6">
-      <Link to="/admin" className="text-amber-600 hover:underline text-sm">
-        ← Back
-      </Link>
-      <h1 className="text-2xl font-semibold mt-2 mb-4">Catalog options</h1>
+      <AdminNav />
+      <h1 className="text-2xl font-semibold mt-4 mb-4">Catalog options</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();

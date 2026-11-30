@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/stores/useAdminStore';
-import type { AdminDiscount, AdminOptions, AdminProduct } from '@/types/admin';
+import type { AdminOptions, AdminProduct } from '@/types/admin';
 
 const API_BASE = '/api/admin';
 
@@ -52,7 +52,7 @@ function handleUnauthorized(response: Response): void {
 
 const ADMIN_TIMEOUT_MS = 15_000;
 
-async function fetchWithAuth<T>(
+export async function fetchWithAuth<T>(
   url: string,
   options: RequestInit = {},
   token?: string | null,
@@ -170,69 +170,6 @@ export function useUpdateAdminOptions() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'options'] });
-    },
-  });
-}
-
-export function useAdminDiscounts() {
-  const authToken = useAdminStore((s) => s.authToken);
-  return useQuery({
-    queryKey: ['admin', 'discounts', authToken],
-    queryFn: () => fetchWithAuth<AdminDiscount[]>(`${API_BASE}/discounts`, {}, authToken),
-    enabled: Boolean(authToken),
-  });
-}
-
-export function useCreateDiscount() {
-  const authToken = useAdminStore((s) => s.authToken);
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: { percentage: number; description: string }) =>
-      fetchWithAuth<AdminDiscount>(
-        `${API_BASE}/discounts`,
-        { method: 'POST', body: JSON.stringify(data) },
-        authToken,
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'discounts'] });
-    },
-  });
-}
-
-export function useUpdateDiscount() {
-  const authToken = useAdminStore((s) => s.authToken);
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      data,
-    }: {
-      id: number;
-      data: Partial<Pick<AdminDiscount, 'percentage' | 'description' | 'active'>>;
-    }) =>
-      fetchWithAuth<AdminDiscount>(
-        `${API_BASE}/discounts/${id}`,
-        { method: 'PUT', body: JSON.stringify(data) },
-        authToken,
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'discounts'] });
-    },
-  });
-}
-
-export function useDeleteDiscount() {
-  const authToken = useAdminStore((s) => s.authToken);
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) =>
-      fetchWithAuth<{ success: boolean }>(
-        `${API_BASE}/discounts/${id}`,
-        { method: 'DELETE' },
-        authToken,
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin', 'discounts'] });
     },
   });
 }

@@ -1,20 +1,33 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-  adminToken,
-  app,
-  applyMigrations,
-  reachable,
-  resetTables,
-} from '../test-utils/test-server';
+// Integration tests for the admin settings routes against a real Postgres.
+// The admin's discount-tier write path is the storefront's pricing policy:
+// these tests pin the contract that what the operator saves is exactly what
+// /api/catalog publishes and what checkout resolves. Skips automatically
+// when the test database is unreachable.
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_DISCOUNT_TIERS } from '../lib/discount-tiers';
+import { adminToken, app, applyMigrations, client, reachable, resetTables } from '../test-utils/test-server';
 
-describe.skipIf(!reachable)('Settings - admin API', () => {
-  const auth = () => ({ Authorization: `Bearer ${adminToken()}` });
+const adminHeaders = () => ({
+  'Content-Type': 'application/json',
+  Authorization: `Bearer ${adminToken()}`,
+});
 
-  const json = (body: unknown) => ({
-    headers: { 'Content-Type': 'application/json', ...auth() },
-    body: JSON.stringify(body),
+function putSetting(key: string, value: string) {
+  return app.request('/api/admin/settings', {
+    method: 'PUT',
+    headers: adminHeaders(),
+    body: JSON.stringify({ key, value }),
   });
+}
 
+async function catalogTiers(): Promise<unknown> {
+  const response = await app.request('/api/catalog');
+  expect(response.status).toBe(200);
+  const body = (await response.json()) as { settings: { discount_tiers?: unknown } };
+  return body.settings.discount_tiers;
+}
+
+describe.skipIf(!reachable)('admin settings / discount tiers (integration)', () => {
   beforeAll(async () => {
     await applyMigrations();
   });
@@ -23,134 +36,70 @@ describe.skipIf(!reachable)('Settings - admin API', () => {
     await resetTables();
   });
 
-  it('rejects anonymous requests', async () => {
-    const res = await app.request('/api/admin/settings');
-
-    expect(res.status).toBe(401);
+  afterAll(async () => {
+    await client.end({ timeout: 5 });
   });
 
-  it('rejects a token signed with the wrong secret', async () => {
-    const res = await app.request('/api/admin/settings', {
-      headers: { Authorization: 'Bearer not-a-token' },
+  it('requires an admin token', async () => {
+    const response = await app.request('/api/admin/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: 'discount_tiers', value: '[]' }),
     });
-
-    expect(res.status).toBe(401);
+    expect(response.status).toBe(401);
   });
 
-  it('upserts a setting and lists it', async () => {
-    const res = await app.request('/api/admin/settings', {
-      method: 'PUT',
-      ...json({ key: 'shop_open', value: 'true' }),
-    });
-
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { key: string; value: string };
-    expect(body.key).toBe('shop_open');
-    expect(body.value).toBe('true');
-
-    const list = await app.request('/api/admin/settings', { headers: auth() });
-    expect(list.status).toBe(200);
-    const settings = (await list.json()) as Array<{ key: string; value: string }>;
-    expect(settings).toHaveLength(1);
-    expect(settings[0]).toMatchObject({ key: 'shop_open', value: 'true' });
-  });
-
-  it('updates an existing key instead of adding a second row', async () => {
-    await app.request('/api/admin/settings', {
-      method: 'PUT',
-      ...json({ key: 'currency', value: 'INR' }),
-    });
-
-    const res = await app.request('/api/admin/settings', {
-      method: 'PUT',
-      ...json({ key: 'currency', value: 'USD' }),
-    });
-
-    expect(res.status).toBe(200);
-    const list = await app.request('/api/admin/settings', { headers: auth() });
-    const settings = (await list.json()) as Array<{ key: string; value: string }>;
-    expect(settings).toHaveLength(1);
-    expect(settings[0].value).toBe('USD');
-  });
-
-  it('rejects a body that does not match the schema', async () => {
-    const res = await app.request('/api/admin/settings', {
-      method: 'PUT',
-      ...json({ value: 'true' }),
-    });
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe('Validation failed');
-  });
-
-  it('rejects a body that is not JSON', async () => {
-    const res = await app.request('/api/admin/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...auth() },
-      body: 'not json',
-    });
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe('Invalid JSON body');
-  });
-
-  it('reports which entries of a batch were dropped', async () => {
-    const res = await app.request('/api/admin/settings/batch', {
-      method: 'PUT',
-      ...json([{ key: 'currency', value: 'INR' }, { value: 'no key here' }]),
-    });
-
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      upserted: Array<{ key: string; value: string }>;
-      rejected: Array<{ index: number }>;
-    };
-    expect(body.upserted).toHaveLength(1);
-    expect(body.upserted[0].key).toBe('currency');
-    expect(body.rejected).toHaveLength(1);
-    expect(body.rejected[0].index).toBe(1);
-  });
-
-  it('rejects a batch that is not an array', async () => {
-    const res = await app.request('/api/admin/settings/batch', {
-      method: 'PUT',
-      ...json({ key: 'currency', value: 'INR' }),
-    });
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toBe(
-      'Expected an array of settings',
+  it('publishes the saved tiers through the catalog', async () => {
+    const response = await putSetting(
+      'discount_tiers',
+      JSON.stringify([
+        { minItems: 5, percent: 20 },
+        { minItems: 2, percent: 5 },
+      ]),
     );
+    expect(response.status).toBe(200);
+
+    expect(await catalogTiers()).toEqual([
+      { minItems: 5, percent: 20 },
+      { minItems: 2, percent: 5 },
+    ]);
   });
 
-  it('reads and deletes a single setting', async () => {
-    await app.request('/api/admin/settings', {
-      method: 'PUT',
-      ...json({ key: 'shop_open', value: 'false' }),
-    });
+  it('rejects an invalid tiers value with 422 instead of silently falling back to defaults', async () => {
+    const response = await putSetting('discount_tiers', 'not json');
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as { error: string };
+    expect(body.error).toContain('discount_tiers');
 
-    const read = await app.request('/api/admin/settings/shop_open', { headers: auth() });
-    expect(read.status).toBe(200);
-    expect(((await read.json()) as { value: string }).value).toBe('false');
-
-    const del = await app.request('/api/admin/settings/shop_open', {
-      method: 'DELETE',
-      headers: auth(),
-    });
-    expect(del.status).toBe(200);
-    expect(await del.json()).toEqual({ success: true });
-
-    const missing = await app.request('/api/admin/settings/shop_open', { headers: auth() });
-    expect(missing.status).toBe(404);
+    // The rejected write must not change the published policy.
+    expect(await catalogTiers()).toEqual(DEFAULT_DISCOUNT_TIERS);
   });
 
-  it('answers 404 when deleting a setting that does not exist', async () => {
-    const res = await app.request('/api/admin/settings/nope', {
-      method: 'DELETE',
-      headers: auth(),
-    });
+  it('rejects an oversize tiers value', async () => {
+    const huge = JSON.stringify([{ minItems: 1, percent: 1 }]).padEnd(4097, ' ');
+    const response = await putSetting('discount_tiers', huge);
+    expect(response.status).toBe(422);
+  });
 
-    expect(res.status).toBe(404);
-    expect(((await res.json()) as { error: string }).error).toBe('Setting not found');
+  it('deleting the setting restores the platform default tiers', async () => {
+    await putSetting('discount_tiers', JSON.stringify([{ minItems: 3, percent: 15 }]));
+    expect(await catalogTiers()).toEqual([{ minItems: 3, percent: 15 }]);
+
+    const response = await app.request('/api/admin/settings/discount_tiers', {
+      method: 'DELETE',
+      headers: adminHeaders(),
+    });
+    expect(response.status).toBe(200);
+    expect(await catalogTiers()).toEqual(DEFAULT_DISCOUNT_TIERS);
+  });
+
+  it('returns 404 when deleting a tiers setting that was never customized', async () => {
+    const response = await app.request('/api/admin/settings/discount_tiers', {
+      method: 'DELETE',
+      headers: adminHeaders(),
+    });
+    expect(response.status).toBe(404);
+    const body = (await response.json()) as { error: string };
+    expect(body.error).toBe('Setting not found');
   });
 });

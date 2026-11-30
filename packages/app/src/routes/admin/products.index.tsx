@@ -1,4 +1,5 @@
-import { createFileRoute, Link, redirect } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { AdminNav } from '@/components/admin/AdminNav';
 import { useAdminProducts, useDeleteProduct } from '@/hooks/useAdminCatalog';
 import { useAdminStore } from '@/stores/useAdminStore';
 
@@ -25,11 +26,9 @@ function AdminProductsIndex() {
 
   return (
     <div className="p-6">
-      <div className="flex items-center justify-between mb-4">
+      <AdminNav />
+      <div className="flex items-center justify-between mt-4 mb-4">
         <h1 className="text-2xl font-semibold">Products</h1>
-        <Link to="/admin" className="text-amber-600 hover:underline text-sm">
-          ← Back
-        </Link>
       </div>
       {deleteProduct.isError && (
         <p className="text-red-600 text-sm mb-3">

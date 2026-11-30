@@ -60,7 +60,14 @@ ordersRoutes.get('/:id', async (c) => {
     .from(notificationAttempts)
     .where(eq(notificationAttempts.orderId, id));
 
-  return c.json({ order, lines, notifications });
+  return c.json({
+    order,
+    lines,
+    notifications,
+    // The server owns the transition policy; the admin UI renders its
+    // action buttons from this list instead of keeping a copy in sync.
+    allowedTransitions: validTransitions[order.status as keyof typeof validTransitions] ?? [],
+  });
 });
 
 // Update order status with valid transitions only

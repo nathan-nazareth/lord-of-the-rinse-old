@@ -57,6 +57,12 @@ function GlobalCommands() {
             surface: 'admin' as const,
             action: () => navigate({ to: '/admin/discounts' }),
           },
+          {
+            id: 'admin-orders',
+            label: 'Admin: Orders',
+            surface: 'admin' as const,
+            action: () => navigate({ to: '/admin/orders' }),
+          },
         ]
       : [];
     // `registerMany` returns a cleanup function; we MUST invoke it on
