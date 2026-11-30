@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useCatalog } from '../hooks/useCatalog';
 import type { CartItem } from '../types/cart';
 import type { Customer } from '../types/webhook';
-import { calculateDiscount } from '../utils/pricing';
 import { formatMoney } from '../utils/currency';
+import { calculateDiscount } from '../utils/pricing';
 import { validateEmail, validateName, validatePhone } from '../utils/validators';
 
 const CheckoutPage: React.FC<{

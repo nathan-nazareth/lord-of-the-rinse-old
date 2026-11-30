@@ -11,13 +11,13 @@ import {
 } from '@tabler/icons-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SHAPE_OPTIONS, SOAP_OPTIONS, SoapColor, SoapScent, SoapShape } from '../../types';
-import { useVariantPrice } from '../hooks/useSoapPricing';
-import { useFormStore } from '../stores/useFormStore';
-import type { FormStep } from '../stores/useFormStore';
-import type { CartItem } from '../types/cart';
 import { useCatalog } from '../hooks/useCatalog';
-import { calculateDiscount, getNextDiscountTier } from '../utils/pricing';
+import { useVariantPrice } from '../hooks/useSoapPricing';
+import type { FormStep } from '../stores/useFormStore';
+import { useFormStore } from '../stores/useFormStore';
+import type { CartItem } from '../types/cart';
 import { formatMoney } from '../utils/currency';
+import { calculateDiscount, getNextDiscountTier } from '../utils/pricing';
 
 type SizeLabel = 'S' | 'M' | 'L';
 

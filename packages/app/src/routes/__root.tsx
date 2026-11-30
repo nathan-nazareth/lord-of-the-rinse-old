@@ -1,15 +1,15 @@
-import { createRootRouteWithContext, Outlet, useNavigate } from '@tanstack/react-router';
-import { useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { createRootRouteWithContext, Outlet, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { CommandBar } from '../components/CommandBar';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { LoadingState } from '../components/LoadingState';
-import { HomeProvider } from './-components/home-context';
 import { queryClient } from '../lib/query-client';
-import { setupGlobalErrorHandlers } from '../utils/errorLogging';
-import { useCommandStore } from '../stores/useCommandStore';
 import { useAdminStore } from '../stores/useAdminStore';
+import { useCommandStore } from '../stores/useCommandStore';
+import { setupGlobalErrorHandlers } from '../utils/errorLogging';
+import { HomeProvider } from './-components/home-context';
 
 function GlobalCommands() {
   const navigate = useNavigate();

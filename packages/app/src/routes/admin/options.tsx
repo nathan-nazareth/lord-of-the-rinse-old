@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { AdminNav } from '@/components/admin/AdminNav';
 import * as React from 'react';
+import { AdminNav } from '@/components/admin/AdminNav';
 import { useAdminOptions, useUpdateAdminOptions } from '@/hooks/useAdminCatalog';
 import { useAdminStore } from '@/stores/useAdminStore';
 

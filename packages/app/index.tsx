@@ -2,8 +2,8 @@ import { createBrowserHistory, createRouter, RouterProvider } from '@tanstack/re
 import ReactDOM from 'react-dom/client';
 import { routeTree } from './src/routeTree.gen';
 import './index.css';
-import { setupGlobalErrorHandlers } from './src/utils/errorLogging';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { setupGlobalErrorHandlers } from './src/utils/errorLogging';
 
 setupGlobalErrorHandlers();
 

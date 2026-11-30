@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/stores/useAdminStore';
 import type { AdminOptions, AdminProduct } from '@/types/admin';
 
@@ -106,7 +106,7 @@ export async function fetchWithAuth<T>(
 // Re-export the shared admin types so consumers have a single source of
 // truth for the wire format. Defining them here invited silent drift if
 // either side changed.
-export type { AdminProduct, AdminOptions, AdminDiscount } from '@/types/admin';
+export type { AdminDiscount, AdminOptions, AdminProduct } from '@/types/admin';
 
 export function useAdminProducts() {
   const authToken = useAdminStore((s) => s.authToken);

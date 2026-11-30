@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAdminStore } from '@/stores/useAdminStore';
 import type { AdminOrderDetail } from '@/hooks/useAdminOrders';
+import { useAdminStore } from '@/stores/useAdminStore';
 import type { AdminOrderStatus } from '@/types/admin';
 
 const { useAdminOrder, useRetryNotification, useUpdateOrderStatus } = vi.hoisted(() => ({

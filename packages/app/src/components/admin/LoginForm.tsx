@@ -1,6 +1,6 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useAdminStore } from '@/stores/useAdminStore';
-import { useNavigate } from '@tanstack/react-router';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 

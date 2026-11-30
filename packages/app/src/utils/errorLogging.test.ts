@@ -3,8 +3,8 @@ import {
   logError,
   logResourceError,
   logUnhandledRejection,
-  logWeb3FormsRateLimit,
   logWeb3FormsError,
+  logWeb3FormsRateLimit,
   logWeb3FormsSuccess,
 } from './errorLogging';
 

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { isUuid } from '../hooks/useSoapPricing';
 import type { CartItem } from '../types/cart';
 import { CART_EXPIRY_MS, CART_KEY, MAX_CART_ITEMS } from '../types/cart';
-import { isUuid } from '../hooks/useSoapPricing';
 
 interface CartState {
   items: CartItem[];

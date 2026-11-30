@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { useAdminStore } from '@/stores/useAdminStore';
 import { LoginForm } from '@/components/admin/LoginForm';
+import { useAdminStore } from '@/stores/useAdminStore';
 
 export const Route = createFileRoute('/admin/_index')({
   beforeLoad: () => {

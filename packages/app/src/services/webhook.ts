@@ -1,13 +1,13 @@
 import type { CartItem } from '../types/cart';
 import type { DiscountTier } from '../types/catalog';
 import type { Customer, WebhookLogEntry, WebhookStatus } from '../types/webhook';
+import { formatMoney, resolveCurrencySymbol } from '../utils/currency';
 import {
   logWeb3FormsError,
   logWeb3FormsRateLimit,
   logWeb3FormsSuccess,
 } from '../utils/errorLogging';
 import { calculateDiscount } from '../utils/pricing';
-import { formatMoney, resolveCurrencySymbol } from '../utils/currency';
 
 const WEBHOOK_PROXY_PATH = '/api/webhook-submit';
 const TIMEOUT_MS = 10000;

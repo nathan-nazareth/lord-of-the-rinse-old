@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
 
 describe('packages/app workspace', () => {
   const packageJsonPath = resolve(__dirname, '..', '..', 'package.json');

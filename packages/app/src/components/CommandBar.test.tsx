@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CommandBar } from './CommandBar';
 import { useCommandStore } from '../stores/useCommandStore';
+import { CommandBar } from './CommandBar';
 
 // cmdk uses Radix Dialog which requires IntersectionObserver in tests
 beforeEach(() => {

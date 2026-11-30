@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import * as React from 'react';
 import { AdminNav } from '@/components/admin/AdminNav';
-import { useCatalog } from '@/hooks/useCatalog';
 import { useResetDiscountTiers, useUpdateDiscountTiers } from '@/hooks/useAdminDiscountTiers';
+import { useCatalog } from '@/hooks/useCatalog';
 import { useAdminStore } from '@/stores/useAdminStore';
-import { parseDiscountTiers, type DiscountTierRow } from '@/utils/validators';
+import { type DiscountTierRow, parseDiscountTiers } from '@/utils/validators';
 
 export const Route = createFileRoute('/admin/discounts')({
   beforeLoad: () => {
