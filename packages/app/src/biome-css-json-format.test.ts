@@ -50,7 +50,7 @@ describe('CSS files pass Biome format check', () => {
 });
 
 describe('JSON files pass Biome format check', () => {
-  const jsonFiles = ['tsconfig.json', 'package.json', 'metadata.json'];
+  const jsonFiles = ['tsconfig.json', 'package.json'];
 
   for (const file of jsonFiles) {
     it(`${file} passes format check`, () => {

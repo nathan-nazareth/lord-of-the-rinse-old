@@ -11,7 +11,9 @@ vi.mock('@/hooks/useAdminCatalog', () => ({ useAdminProducts, useDeleteProduct }
 
 vi.mock('@tanstack/react-router', () => ({
   Link: (props: { to: string; children?: React.ReactNode }) => (
-    <a data-testid={`link-${props.to}`}>{props.children}</a>
+    <a href={props.to} data-testid={`link-${props.to}`}>
+      {props.children}
+    </a>
   ),
   createFileRoute: () => (opts: unknown) => ({ options: opts }),
   redirect: (opts: unknown) => {
