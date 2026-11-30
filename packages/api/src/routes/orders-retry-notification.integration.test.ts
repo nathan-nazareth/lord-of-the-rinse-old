@@ -3,7 +3,14 @@
 // the requeue-and-dispatch path. Skips when the database is unreachable.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { signAdminToken } from '../lib/auth-token';
-import { app, applyMigrations, client, reachable, resetTables, seedVariant } from '../test-utils/test-server';
+import {
+  app,
+  applyMigrations,
+  client,
+  reachable,
+  resetTables,
+  seedVariant,
+} from '../test-utils/test-server';
 
 const authHeader = `Bearer ${signAdminToken('admin')}`;
 
@@ -31,11 +38,13 @@ async function createOrder(): Promise<string> {
   return order.id;
 }
 
-async function latestAttempt(orderId: string): Promise<{ status: string; attempts: number }> {
-  const [attempt] = await client`
-    select status, attempts from notification_attempts
+type AttemptRow = { status: string; attempts: number };
+
+async function latestAttempt(orderId: string): Promise<AttemptRow> {
+  const [attempt] = (await client`
+    select status::text as status, attempts::int as attempts from notification_attempts
     where order_id = ${orderId}
-    order by created_at desc limit 1`;
+    order by created_at desc limit 1`) as unknown as [AttemptRow];
   return attempt;
 }
 
