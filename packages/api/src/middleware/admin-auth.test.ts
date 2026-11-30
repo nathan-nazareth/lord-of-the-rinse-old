@@ -11,7 +11,7 @@ vi.mock('../lib/auth-token', () => ({ signAdminToken, verifyAdminToken }));
 const { adminAuth } = await import('./admin-auth');
 
 function app() {
-  return new Hono()
+  return new Hono<{ Variables: { user: { id: string; role: string } } }>()
     .use('/admin/*', adminAuth)
     .get('/admin/ping', (c) => c.json({ user: c.get('user') }));
 }
