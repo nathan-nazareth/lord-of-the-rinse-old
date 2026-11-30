@@ -162,7 +162,8 @@ export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
   // limiter and a route limiter (e.g. checkout's 10/min) shared the
   // `ip:<addr>` bucket and every request was counted twice against the
   // route's budget, halving the real limit.
-  const namespace = `lim${(limiterSeq += 1)}`;
+  limiterSeq += 1;
+  const namespace = `lim${limiterSeq}`;
   // Skip rate limiting in test environments.
   if (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true') {
     return async (_c, next) => {
