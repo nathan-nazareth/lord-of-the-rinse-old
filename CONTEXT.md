@@ -18,6 +18,12 @@ A deployment context for commands. `storefront` covers the customer-facing app; 
 
 ## Decisions
 
+### 2026-11-30 — Every external payload is bounded at the schema layer
+
+- **Context:** The public checkout request accepted an unbounded `items` array and unbounded customer field lengths, and the variant schemas accepted unbounded attribute arrays and values. One request could drive a huge `IN()` lookup and a like-sized advisory-lock loop inside the checkout transaction, or stuff hundreds of rows into `variant_attributes`.
+- **Decision:** The Zod schemas in `@lotr/shared` cap what the API will even parse: checkout carts at 100 lines and customer fields at realistic lengths, variant attribute refs at 10 entries (one per attribute type plus headroom) and 100 chars per value, settings values at 10 KB, stock reasons at 500 chars. The catalogue only has a handful of attribute types, so none of the caps is reachable by a legitimate request.
+- **Consequence:** Oversized requests now fail with a 400 before any transaction opens. The caps are policy knobs like the discount tiers: if the shop ever sells 100-line carts, the constant moves in one place.
+
 ### 2026-05-21 — Admin lives in `packages/app` at `/admin`
 
 - **Context:** Issue #59 (Better Auth) grooming found `packages/api` did not exist despite #57 being closed. Option A confirmed: backend-first auth requiring `packages/api` workspace.
