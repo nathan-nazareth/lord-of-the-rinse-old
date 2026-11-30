@@ -10,7 +10,7 @@ vi.mock('@/hooks/useAdminCatalog', () => ({ fetchWithAuth }));
 
 const { useUpdateDiscountTiers } = await import('./useAdminDiscountTiers');
 
-const tiers = [{ minItems: 3, discountPercent: 10 }];
+const tiers = [{ minItems: 3, percent: 10 }];
 
 function wrapper() {
   const queryClient = new QueryClient({
