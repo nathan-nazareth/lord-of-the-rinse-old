@@ -10,7 +10,7 @@ const { mocks } = vi.hoisted(() => {
   const chain = () => {
     const c = {} as Record<string, unknown>;
     // Make it thenable so `await chain()` resolves
-    let _resolve: (v: unknown) => void;
+    let _resolve: ((v: unknown) => void) | undefined;
     const _promise = new Promise((r) => {
       _resolve = r;
     });
@@ -25,7 +25,7 @@ const { mocks } = vi.hoisted(() => {
     c.values = vi.fn(() => chain());
 
     // Store the resolve function so tests can control resolution
-    c._resolve = (v: unknown) => _resolve!(v);
+    c._resolve = (v: unknown) => _resolve?.(v);
     return c;
   };
 
@@ -155,7 +155,6 @@ import { app } from '../index';
 // Since each chain has a `then`, awaiting the chain triggers the promise
 // We need to pre-resolve chains with mock data
 function setupSelectChain(result: unknown) {
-  const c = mocks.chain();
   // The select chain: db.select() -> chain with from
   // db.select() already returns a chain; we need to make the whole chain resolve to `result`
   // We override db.select to return a chain that resolves properly

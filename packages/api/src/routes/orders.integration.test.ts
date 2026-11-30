@@ -16,7 +16,6 @@ import {
 const authHeader = `Bearer ${signAdminToken('admin')}`;
 
 async function createOrder(
-  variantId: string,
   quantity = 2,
 ): Promise<{ id: string; reference: string }> {
   const variant = await seedVariant({ stock: 5 });
@@ -64,7 +63,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('requires an admin token for the order routes', async () => {
-    const order = await createOrder(crypto.randomUUID());
+    const order = await createOrder();
 
     const anonymous = await app.request('/api/orders');
     expect(anonymous.status).toBe(401);
@@ -82,7 +81,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('lists orders and filters them by status', async () => {
-    const order = await createOrder(crypto.randomUUID());
+    const order = await createOrder();
 
     const all = await app.request('/api/orders', { headers: { Authorization: authHeader } });
     expect(all.status).toBe(200);
@@ -110,7 +109,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('returns the order with its lines', async () => {
-    const order = await createOrder(crypto.randomUUID(), 3);
+    const order = await createOrder(3);
 
     const response = await app.request(`/api/orders/${order.id}`, {
       headers: { Authorization: authHeader },
@@ -141,7 +140,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('walks the valid status transitions', async () => {
-    const order = await createOrder(crypto.randomUUID());
+    const order = await createOrder();
 
     const processing = await patchStatus(order.id, 'processing');
     expect(processing.status).toBe(200);
@@ -155,7 +154,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('refuses transitions the state machine does not allow', async () => {
-    const order = await createOrder(crypto.randomUUID());
+    const order = await createOrder();
 
     const skipped = await patchStatus(order.id, 'fulfilled');
     expect(skipped.status).toBe(400);
@@ -211,7 +210,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('serializes concurrent status updates to the same order', async () => {
-    const order = await createOrder(crypto.randomUUID());
+    const order = await createOrder();
 
     // Both requests target 'processing'. The row lock makes the second one
     // observe the first one's committed status, so the second update has to
@@ -227,7 +226,7 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
   });
 
   it('refuses a transition out of a terminal status', async () => {
-    const order = await createOrder(crypto.randomUUID());
+    const order = await createOrder();
 
     expect((await patchStatus(order.id, 'cancelled')).status).toBe(200);
 

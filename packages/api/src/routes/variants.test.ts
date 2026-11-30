@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { mocks } = vi.hoisted(() => {
   const chain = () => {
     const c = {} as Record<string, unknown>;
-    let _resolve: (v: unknown) => void;
+    let _resolve: ((v: unknown) => void) | undefined;
     const _promise = new Promise((r) => {
       _resolve = r;
     });
@@ -20,7 +20,7 @@ const { mocks } = vi.hoisted(() => {
     c.for = vi.fn(() => chain());
     c.groupBy = vi.fn(() => chain());
 
-    c._resolve = (v: unknown) => _resolve!(v);
+    c._resolve = (v: unknown) => _resolve?.(v);
     return c;
   };
 
