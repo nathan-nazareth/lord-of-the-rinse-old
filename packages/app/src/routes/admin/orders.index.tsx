@@ -37,7 +37,7 @@ function AdminOrdersIndex() {
       <AdminNav />
       <div className="flex items-center justify-between mt-4 mb-4">
         <h1 className="text-2xl font-semibold">Orders</h1>
-        <span className="text-sm text-ink-500">{orders.length} total</span>
+        <span className="text-sm text-ink-500">{data?.total ?? orders.length} total</span>
       </div>
 
       {orders.length === 0 ? (

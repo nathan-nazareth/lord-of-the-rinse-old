@@ -24,7 +24,7 @@ export function useAdminOrders() {
   const authToken = useAdminStore((s) => s.authToken);
   return useQuery({
     queryKey: ['admin', 'orders', authToken],
-    queryFn: () => fetchWithAuth<{ orders: AdminOrder[] }>(API_BASE, {}, authToken),
+    queryFn: () => fetchWithAuth<{ orders: AdminOrder[]; total?: number }>(API_BASE, {}, authToken),
     enabled: Boolean(authToken),
   });
 }
