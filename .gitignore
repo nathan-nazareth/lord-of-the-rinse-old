@@ -53,6 +53,9 @@ coverage
 
 # Local scratch
 .shots/
+# Playwright MCP page dumps
+.playwright-mcp/
 
 # Generated local admin SQLite database (recreate with `db admin:push`)
 packages/api/data/
+admin.db
