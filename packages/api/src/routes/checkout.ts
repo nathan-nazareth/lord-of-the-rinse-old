@@ -8,7 +8,7 @@ import {
   stockMovements,
 } from '@lotr/db/schema';
 import { checkoutRequestSchema } from '@lotr/shared';
-import { desc, eq, inArray, like, sql as drizzleSql } from 'drizzle-orm';
+import { desc, sql as drizzleSql, eq, inArray, like } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { type DiscountTier, resolveDiscountTiers } from '../lib/discount-tiers';
@@ -26,7 +26,11 @@ function applyDiscountTiers(subtotalCents: number, totalQuantity: number, tiers:
   const applicable = sorted.find((t) => totalQuantity >= t.minItems);
   if (!applicable) return { discountPercent: 0, discountCents: 0, totalCents: subtotalCents };
   const discountCents = Math.round(subtotalCents * (applicable.percent / 100));
-  return { discountPercent: applicable.percent, discountCents, totalCents: subtotalCents - discountCents };
+  return {
+    discountPercent: applicable.percent,
+    discountCents,
+    totalCents: subtotalCents - discountCents,
+  };
 }
 
 /**

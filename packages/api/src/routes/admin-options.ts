@@ -34,10 +34,7 @@ optionsRoutes.put('/', async (c) => {
   for (const field of fields) {
     const v = body[field];
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > MAX_BOUND) {
-      return c.json(
-        { error: `${field} must be a non-negative integer ≤ ${MAX_BOUND}` },
-        422,
-      );
+      return c.json({ error: `${field} must be a non-negative integer ≤ ${MAX_BOUND}` }, 422);
     }
     values[field] = v;
   }

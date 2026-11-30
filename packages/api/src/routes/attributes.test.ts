@@ -335,8 +335,22 @@ describe('PATCH /api/admin/attributes/:id', () => {
 
   it('updates an attribute', async () => {
     setupUpdateChain(
-      { id: 'a0000000-0000-0000-0000-000000000001', type: 'scent', name: 'Lavender', slug: 'lavender', displayOrder: 0 },
-      [{ id: 'a0000000-0000-0000-0000-000000000001', type: 'scent', name: 'Lavender Supreme', slug: 'lavender', displayOrder: 0 }],
+      {
+        id: 'a0000000-0000-0000-0000-000000000001',
+        type: 'scent',
+        name: 'Lavender',
+        slug: 'lavender',
+        displayOrder: 0,
+      },
+      [
+        {
+          id: 'a0000000-0000-0000-0000-000000000001',
+          type: 'scent',
+          name: 'Lavender Supreme',
+          slug: 'lavender',
+          displayOrder: 0,
+        },
+      ],
     );
 
     const res = await app.request('/api/admin/attributes/a0000000-0000-0000-0000-000000000001', {
@@ -365,7 +379,13 @@ describe('PATCH /api/admin/attributes/:id', () => {
   it('rejects duplicate slug on update', async () => {
     // First select: existing attribute found
     setupSelectChain([
-      { id: 'a0000000-0000-0000-0000-000000000001', type: 'scent', name: 'Lavender', slug: 'lavender', displayOrder: 0 },
+      {
+        id: 'a0000000-0000-0000-0000-000000000001',
+        type: 'scent',
+        name: 'Lavender',
+        slug: 'lavender',
+        displayOrder: 0,
+      },
     ]);
     // Second select: slug conflict check
     setupSelectChain([{ id: 'other-id' }]);
@@ -381,7 +401,13 @@ describe('PATCH /api/admin/attributes/:id', () => {
 
   it('archives an attribute', async () => {
     setupUpdateChain(
-      { id: 'a0000000-0000-0000-0000-000000000001', type: 'scent', name: 'Lavender', slug: 'lavender', displayOrder: 0 },
+      {
+        id: 'a0000000-0000-0000-0000-000000000001',
+        type: 'scent',
+        name: 'Lavender',
+        slug: 'lavender',
+        displayOrder: 0,
+      },
       [
         {
           id: 'a0000000-0000-0000-0000-000000000001',
@@ -414,7 +440,13 @@ describe('DELETE /api/admin/attributes/:id', () => {
 
   it('archives an attribute via DELETE', async () => {
     setupUpdateChain(
-      { id: 'a0000000-0000-0000-0000-000000000001', type: 'scent', name: 'Lavender', slug: 'lavender', displayOrder: 0 },
+      {
+        id: 'a0000000-0000-0000-0000-000000000001',
+        type: 'scent',
+        name: 'Lavender',
+        slug: 'lavender',
+        displayOrder: 0,
+      },
       [
         {
           id: 'a0000000-0000-0000-0000-000000000001',

@@ -18,7 +18,14 @@ import productsRoutes from './admin-products';
 const app = new Hono().route('/api/admin/products', productsRoutes);
 const auth = () => ({ Authorization: `Bearer ${signAdminToken('admin')}` });
 
-const valid = { name: ' Lavender ', color: ' Ivory ', scent: ' Lavender ', shape: ' Square ', weight: 100, price: 1500 };
+const valid = {
+  name: ' Lavender ',
+  color: ' Ivory ',
+  scent: ' Lavender ',
+  shape: ' Square ',
+  weight: 100,
+  price: 1500,
+};
 
 const post = (body: unknown) =>
   app.request('/api/admin/products', {

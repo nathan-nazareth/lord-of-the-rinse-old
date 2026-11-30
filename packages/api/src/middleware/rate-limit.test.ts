@@ -8,10 +8,7 @@ function realRateLimit(options: { windowMs: number; max: number }) {
   return realRateLimitWith(rateLimit, options);
 }
 
-function realRateLimitWith(
-  limiter: typeof rateLimit,
-  options: { windowMs: number; max: number },
-) {
+function realRateLimitWith(limiter: typeof rateLimit, options: { windowMs: number; max: number }) {
   const prevNodeEnv = process.env.NODE_ENV;
   const prevVitest = process.env.VITEST;
   delete process.env.VITEST;
@@ -28,7 +25,10 @@ const { rateLimit, resetRateLimit } = await import('./rate-limit');
 const app = (options: { windowMs: number; max: number }) =>
   new Hono().use(realRateLimit(options)).get('/', (c) => c.json({ ok: true }));
 
-const nestedApp = (outer: { windowMs: number; max: number }, inner: { windowMs: number; max: number }) =>
+const nestedApp = (
+  outer: { windowMs: number; max: number },
+  inner: { windowMs: number; max: number },
+) =>
   new Hono()
     .use(realRateLimit(outer))
     .use(realRateLimit(inner))
@@ -97,13 +97,9 @@ describe('Rate limit middleware', () => {
   it('ignores x-real-ip without a trusted proxy', async () => {
     const server = app({ windowMs: 60_000, max: 1 });
 
-    expect((await server.request('/', { headers: { 'x-real-ip': '10.0.0.1' } })).status).toBe(
-      200,
-    );
+    expect((await server.request('/', { headers: { 'x-real-ip': '10.0.0.1' } })).status).toBe(200);
     // A different x-real-ip must not buy a new bucket.
-    expect((await server.request('/', { headers: { 'x-real-ip': '10.0.0.2' } })).status).toBe(
-      429,
-    );
+    expect((await server.request('/', { headers: { 'x-real-ip': '10.0.0.2' } })).status).toBe(429);
   });
 
   it('separates the clients when the proxy is trusted', async () => {
@@ -112,9 +108,7 @@ describe('Rate limit middleware', () => {
     const fresh = await import('./rate-limit');
     fresh.resetRateLimit();
     const server = new Hono()
-      .use(
-        realRateLimitWith(fresh.rateLimit, { windowMs: 60_000, max: 2 }),
-      )
+      .use(realRateLimitWith(fresh.rateLimit, { windowMs: 60_000, max: 2 }))
       .get('/', (c) => c.json({ ok: true }));
 
     // 203.0.113.9 is the trusted proxy, so the hop in front of it is the

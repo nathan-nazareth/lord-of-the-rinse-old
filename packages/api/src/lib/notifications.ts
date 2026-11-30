@@ -181,10 +181,7 @@ export async function dispatchNotification(orderId: string): Promise<void> {
       // responses, which would otherwise leak into the admin UI and
       // logs.
       const sanitized = rawText
-        .replace(
-          /\baccess[-_]?key\b["'\s:=]+[^"'\s,}&<]+/gi,
-          'access_key=[redacted]',
-        )
+        .replace(/\baccess[-_]?key\b["'\s:=]+[^"'\s,}&<]+/gi, 'access_key=[redacted]')
         .replace(/\bsecret\b["'\s:=]+[^"'\s,}&<]+/gi, 'secret=[redacted]')
         .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
         .slice(0, 200);
@@ -219,10 +216,7 @@ export async function dispatchNotification(orderId: string): Promise<void> {
       // Both the API and the recovery write failed. Re-throw so callers
       // (e.g. the orders retry endpoint) can surface a real 5xx instead of
       // silently leaving the notification stuck in 'pending' forever.
-      console.error(
-        '[dispatchNotification] could not record failure status:',
-        updateMessage,
-      );
+      console.error('[dispatchNotification] could not record failure status:', updateMessage);
       throw new Error(
         `Notification dispatch failed (${errorMessage}) and status update failed (${updateMessage})`,
       );

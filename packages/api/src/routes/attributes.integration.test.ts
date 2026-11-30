@@ -137,9 +137,7 @@ describe.skipIf(!reachable)('Attributes - admin API', () => {
       headers: auth(),
     });
     const everything = (await all.json()) as { attributes: Attribute[] };
-    expect(everything.attributes.find((entry) => entry.id === attribute.id)?.archived).toBe(
-      true,
-    );
+    expect(everything.attributes.find((entry) => entry.id === attribute.id)?.archived).toBe(true);
   });
 
   it('narrows the list by type and rejects an unknown type', async () => {

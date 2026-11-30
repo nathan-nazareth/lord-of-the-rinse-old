@@ -84,9 +84,7 @@ describe('Admin options', () => {
     const res = await put({ ...valid, minPrice: 5000, maxPrice: 500 });
 
     expect(res.status).toBe(422);
-    expect(((await res.json()) as { error: string }).error).toBe(
-      'maxPrice must be >= minPrice',
-    );
+    expect(((await res.json()) as { error: string }).error).toBe('maxPrice must be >= minPrice');
   });
 
   it('rejects a size range that is inverted', async () => {

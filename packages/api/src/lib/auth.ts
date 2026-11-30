@@ -79,8 +79,7 @@ export const auth = betterAuth({
         // so the count was perpetually zero and the gate never fired.
         // Block all public signups outright to stop anonymous account spam.
         throw new APIError('FORBIDDEN', {
-          message:
-            'Public sign-up is disabled. Please contact the store owner for an account.',
+          message: 'Public sign-up is disabled. Please contact the store owner for an account.',
         });
       }
     }),

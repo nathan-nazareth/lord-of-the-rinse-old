@@ -1,8 +1,7 @@
-import { rateLimit } from '../middleware/rate-limit';
 import { Hono } from 'hono';
+import { rateLimit } from '../middleware/rate-limit';
 
-const WEB3FORMS_ENDPOINT =
-  process.env.WEB3FORMS_ENDPOINT ?? 'https://api.web3forms.com/submit';
+const WEB3FORMS_ENDPOINT = process.env.WEB3FORMS_ENDPOINT ?? 'https://api.web3forms.com/submit';
 const TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BODY = 4096;
 
@@ -38,21 +37,20 @@ function sanitizeString(value: unknown, max: number): string {
 const ISO_8601_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/;
 
 function sanitizeUpstreamMessage(raw: string): string {
-  return raw
-    // Defang Web3Forms' "Access Key" and friends in any case/format the
-    // upstream might echo them. The `=` / `:` / `:` / space separators
-    // cover `access_key=...`, `"access_key": ...`, `access-key: ...`,
-    // and `access_key : ...`. The `\b` boundaries stop a key shape
-    // inside a longer token (e.g. a URL slug) from being redacted.
-    .replace(
-      /\baccess[-_]?key\b["'\s:=]+[^"'\s,}&<]+/gi,
-      'access_key=[redacted]',
-    )
-    // Same treatment for the Web3Forms "secret" field, which has
-    // historically appeared in some error payloads.
-    .replace(/\bsecret\b["'\s:=]+[^"'\s,}&<]+/gi, 'secret=[redacted]')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
-    .slice(0, 200);
+  return (
+    raw
+      // Defang Web3Forms' "Access Key" and friends in any case/format the
+      // upstream might echo them. The `=` / `:` / `:` / space separators
+      // cover `access_key=...`, `"access_key": ...`, `access-key: ...`,
+      // and `access_key : ...`. The `\b` boundaries stop a key shape
+      // inside a longer token (e.g. a URL slug) from being redacted.
+      .replace(/\baccess[-_]?key\b["'\s:=]+[^"'\s,}&<]+/gi, 'access_key=[redacted]')
+      // Same treatment for the Web3Forms "secret" field, which has
+      // historically appeared in some error payloads.
+      .replace(/\bsecret\b["'\s:=]+[^"'\s,}&<]+/gi, 'secret=[redacted]')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+      .slice(0, 200)
+  );
 }
 
 function sanitizeField(key: string, value: unknown): string | number | undefined {

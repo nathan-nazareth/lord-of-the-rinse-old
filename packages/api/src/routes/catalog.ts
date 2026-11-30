@@ -5,7 +5,12 @@ import {
   soapVariants,
   variantAttributes,
 } from '@lotr/db/schema';
-import { attributeTypeSchema, type AttributeType, type CatalogAttribute, type SoapVariant } from '@lotr/shared';
+import {
+  type AttributeType,
+  attributeTypeSchema,
+  type CatalogAttribute,
+  type SoapVariant,
+} from '@lotr/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { resolveDiscountTiers } from '../lib/discount-tiers';

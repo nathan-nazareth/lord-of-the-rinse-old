@@ -51,12 +51,7 @@ import { app } from '../index';
 
 describe('admin login is publicly accessible (regression for /api/admin/* middleware bug)', () => {
   beforeEach(() => {
-    for (const fn of [
-      mocks.db.select,
-      mocks.db.insert,
-      mocks.db.update,
-      mocks.db.delete,
-    ]) {
+    for (const fn of [mocks.db.select, mocks.db.insert, mocks.db.update, mocks.db.delete]) {
       fn.mockReset();
     }
     mocks.db.select.mockImplementation(() => mocks.chain());

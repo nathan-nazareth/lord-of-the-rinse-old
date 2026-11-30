@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Shared table markers so the @lotr/db mock can tell which table a chain
 // is reading from, mirroring how the routes pass schema objects to
@@ -72,7 +72,10 @@ vi.mock('@lotr/db', () => {
       return fn(tx);
     }),
   };
-  return { db, sql: vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values })) };
+  return {
+    db,
+    sql: vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values })),
+  };
 });
 
 const { dispatchNotification } = await import('./notifications');
@@ -91,9 +94,7 @@ const ATTEMPT = { id: 7, orderId: 'order-1', status: 'pending', attempts: 2 };
 function seedPendingAttempt(): void {
   dbState.attempts = [{ ...ATTEMPT }];
   dbState.orders = [{ ...ORDER }];
-  dbState.lines = [
-    { displayName: 'Lavender Dreams', quantity: 2, unitPrice: '12.50' },
-  ];
+  dbState.lines = [{ displayName: 'Lavender Dreams', quantity: 2, unitPrice: '12.50' }];
 }
 
 beforeEach(() => {
@@ -183,14 +184,27 @@ describe('dispatchNotification', () => {
 
   it('records failed and resolves when the network call throws', async () => {
     seedPendingAttempt();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('socket hung up'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('socket hung up');
+      }),
+    );
     await dispatchNotification('order-1');
-    expect(dbState.updates[0].patch).toMatchObject({ status: 'failed', lastError: 'socket hung up' });
+    expect(dbState.updates[0].patch).toMatchObject({
+      status: 'failed',
+      lastError: 'socket hung up',
+    });
   });
 
   it('rethrows with both causes when the failure record itself fails', async () => {
     seedPendingAttempt();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('socket hung up'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('socket hung up');
+      }),
+    );
     const { db } = await import('@lotr/db');
     vi.mocked(db.update).mockImplementationOnce(() => {
       throw new Error('db write failed');

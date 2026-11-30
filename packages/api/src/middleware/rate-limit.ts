@@ -34,7 +34,10 @@ function resolveClientIp(
 ): string {
   const trusted = (entry: string) => TRUSTED_PROXIES.includes(entry.trim());
   if (forwardedFor) {
-    const parts = forwardedFor.split(',').map((p) => p.trim()).filter(Boolean);
+    const parts = forwardedFor
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
     // Walk the list right-to-left and use the first IP NOT in the trusted
     // proxy set. This is the originating client even when there's an
     // intermediate hop. If the chain is fully trusted (e.g. CDN), use the
@@ -172,11 +175,7 @@ export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
   }
 
   return async (c, next) => {
-    const key = getKey(
-      c,
-      `${namespace}:${options.keyBy ? 'custom' : 'ip'}`,
-      options.keyBy,
-    );
+    const key = getKey(c, `${namespace}:${options.keyBy ? 'custom' : 'ip'}`, options.keyBy);
     const { allowed, retryAfter } = check(key, options.max, options.windowMs);
 
     if (!allowed) {

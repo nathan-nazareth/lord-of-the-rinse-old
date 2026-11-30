@@ -90,10 +90,7 @@ discountsRoutes.post('/', async (c) => {
         ? normalizeActive(body.active)
         : null;
   if (active === null) {
-    return c.json(
-      { error: 'active must be a boolean, number, or string ("true"/"false")' },
-      422,
-    );
+    return c.json({ error: 'active must be a boolean, number, or string ("true"/"false")' }, 422);
   }
 
   const now = new Date().toISOString();
@@ -135,10 +132,7 @@ discountsRoutes.put('/:id', async (c) => {
       body.percentage < MIN_PERCENTAGE ||
       body.percentage > MAX_PERCENTAGE)
   ) {
-    return c.json(
-      { error: `Percentage must be an integer between 0 and ${MAX_PERCENTAGE}` },
-      422,
-    );
+    return c.json({ error: `Percentage must be an integer between 0 and ${MAX_PERCENTAGE}` }, 422);
   }
 
   let trimmedDescription: string | undefined;
@@ -167,10 +161,7 @@ discountsRoutes.put('/:id', async (c) => {
   let activeOverride: number | null = null;
   if (body.active !== undefined) {
     if (!isNormalizableActive(body.active)) {
-      return c.json(
-        { error: 'active must be a boolean, number, or string ("true"/"false")' },
-        422,
-      );
+      return c.json({ error: 'active must be a boolean, number, or string ("true"/"false")' }, 422);
     }
     activeOverride = normalizeActive(body.active);
   }

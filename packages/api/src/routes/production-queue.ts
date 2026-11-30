@@ -27,9 +27,7 @@ productionQueueRoutes.get('/', async (c) => {
     })
     .from(orderLines)
     .innerJoin(orders, eq(orderLines.orderId, orders.id))
-    .where(
-      and(gt(orderLines.quantityToProduce, 0), inArray(orders.status, [...ACTIVE_STATUSES])),
-    )
+    .where(and(gt(orderLines.quantityToProduce, 0), inArray(orders.status, [...ACTIVE_STATUSES])))
     .orderBy(orders.reference);
 
   // Group by variant

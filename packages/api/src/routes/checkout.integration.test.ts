@@ -13,10 +13,7 @@ import {
   seedVariant,
 } from '../test-utils/test-server';
 
-function postCheckout(
-  items: Array<{ variantId: string; quantity: number }>,
-  quotedTotal?: string,
-) {
+function postCheckout(items: Array<{ variantId: string; quantity: number }>, quotedTotal?: string) {
   return app.request('/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

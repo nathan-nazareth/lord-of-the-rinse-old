@@ -69,9 +69,7 @@ describe.skipIf(!reachable)('Production queue - admin API', () => {
   it('sums the quantities of the same variant across orders', async () => {
     const { id: variantId } = await seedVariant();
 
-    await seedOrder('LOR-1', 'new', [
-      { variantId, displayName: 'Lavender', quantityToProduce: 3 },
-    ]);
+    await seedOrder('LOR-1', 'new', [{ variantId, displayName: 'Lavender', quantityToProduce: 3 }]);
     await seedOrder('LOR-2', 'processing', [
       { variantId, displayName: 'Lavender', quantityToProduce: 4 },
     ]);
@@ -90,9 +88,7 @@ describe.skipIf(!reachable)('Production queue - admin API', () => {
   it('ignores lines that need no production', async () => {
     const { id: variantId } = await seedVariant();
 
-    await seedOrder('LOR-1', 'new', [
-      { variantId, displayName: 'Lavender', quantityToProduce: 0 },
-    ]);
+    await seedOrder('LOR-1', 'new', [{ variantId, displayName: 'Lavender', quantityToProduce: 0 }]);
 
     expect(await queue()).toEqual([]);
   });

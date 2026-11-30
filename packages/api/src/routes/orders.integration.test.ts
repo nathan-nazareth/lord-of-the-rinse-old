@@ -15,9 +15,7 @@ import {
 
 const authHeader = `Bearer ${signAdminToken('admin')}`;
 
-async function createOrder(
-  quantity = 2,
-): Promise<{ id: string; reference: string }> {
+async function createOrder(quantity = 2): Promise<{ id: string; reference: string }> {
   const variant = await seedVariant({ stock: 5 });
   const response = await app.request('/api/checkout', {
     method: 'POST',

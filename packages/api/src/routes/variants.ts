@@ -121,10 +121,7 @@ variantsRoutes.post('/', async (c) => {
     // failure on the second insert can't leave a half-created variant with
     // no attributes visible to the storefront.
     const result = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(soapVariants)
-        .values({ name, slug, unitPrice })
-        .returning();
+      const [created] = await tx.insert(soapVariants).values({ name, slug, unitPrice }).returning();
       if (!created) {
         throw new Error('variant_insert_returned_no_row');
       }

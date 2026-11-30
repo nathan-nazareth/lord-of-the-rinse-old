@@ -197,7 +197,14 @@ describe('GET /api/admin/variants', () => {
       },
     ]);
     // Second select: variant_attributes
-    setupSelectChain([{ id: 'va1', variantId: 'b0000000-0000-0000-0000-000000000001', attributeId: 'a1', value: 'lavender' }]);
+    setupSelectChain([
+      {
+        id: 'va1',
+        variantId: 'b0000000-0000-0000-0000-000000000001',
+        attributeId: 'a1',
+        value: 'lavender',
+      },
+    ]);
 
     const res = await app.request('/api/admin/variants');
     expect(res.status).toBe(200);
@@ -353,7 +360,13 @@ describe('PATCH /api/admin/variants/:id', () => {
 
   it('updates a variant', async () => {
     setupUpdateChain(
-      { id: 'b0000000-0000-0000-0000-000000000001', name: 'Lavender Soap', slug: 'lavender-soap', unitPrice: '9.99', enabled: true },
+      {
+        id: 'b0000000-0000-0000-0000-000000000001',
+        name: 'Lavender Soap',
+        slug: 'lavender-soap',
+        unitPrice: '9.99',
+        enabled: true,
+      },
       [
         {
           id: 'b0000000-0000-0000-0000-000000000001',
@@ -392,7 +405,13 @@ describe('PATCH /api/admin/variants/:id', () => {
 
   it('toggles enabled status', async () => {
     setupUpdateChain(
-      { id: 'b0000000-0000-0000-0000-000000000001', name: 'Lavender Soap', slug: 'lavender-soap', unitPrice: '9.99', enabled: true },
+      {
+        id: 'b0000000-0000-0000-0000-000000000001',
+        name: 'Lavender Soap',
+        slug: 'lavender-soap',
+        unitPrice: '9.99',
+        enabled: true,
+      },
       [
         {
           id: 'b0000000-0000-0000-0000-000000000001',
@@ -418,7 +437,13 @@ describe('PATCH /api/admin/variants/:id', () => {
 
   it('archives a variant', async () => {
     setupUpdateChain(
-      { id: 'b0000000-0000-0000-0000-000000000001', name: 'Lavender Soap', slug: 'lavender-soap', unitPrice: '9.99', enabled: true },
+      {
+        id: 'b0000000-0000-0000-0000-000000000001',
+        name: 'Lavender Soap',
+        slug: 'lavender-soap',
+        unitPrice: '9.99',
+        enabled: true,
+      },
       [
         {
           id: 'b0000000-0000-0000-0000-000000000001',
@@ -451,7 +476,13 @@ describe('DELETE /api/admin/variants/:id', () => {
 
   it('archives a variant via DELETE', async () => {
     setupUpdateChain(
-      { id: 'b0000000-0000-0000-0000-000000000001', name: 'Lavender Soap', slug: 'lavender-soap', unitPrice: '9.99', enabled: true },
+      {
+        id: 'b0000000-0000-0000-0000-000000000001',
+        name: 'Lavender Soap',
+        slug: 'lavender-soap',
+        unitPrice: '9.99',
+        enabled: true,
+      },
       [
         {
           id: 'b0000000-0000-0000-0000-000000000001',

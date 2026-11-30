@@ -99,11 +99,7 @@ ordersRoutes.patch('/:id/status', async (c) => {
       // observe status='new' and both decide new→processing (or worse,
       // race new→processing vs new→cancelled). The lock is released
       // when the transaction commits/rolls back.
-      const [order] = await tx
-        .select()
-        .from(orders)
-        .where(eq(orders.id, id))
-        .for('update');
+      const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for('update');
 
       if (!order) {
         return { notFound: true as const };
@@ -163,10 +159,7 @@ ordersRoutes.patch('/:id/status', async (c) => {
       return c.json({ error: `Cannot transition from '${result.from}' to '${result.to}'` }, 400);
     }
     if ('concurrentUpdate' in result) {
-      return c.json(
-        { error: 'Order was modified by another request; please retry' },
-        409,
-      );
+      return c.json({ error: 'Order was modified by another request; please retry' }, 409);
     }
 
     return c.json({ order: result.order });
@@ -181,10 +174,7 @@ ordersRoutes.patch('/:id/status', async (c) => {
 // Retry notification dispatch for an order. Tight rate limit (5/min)
 // because the endpoint is auth-gated but otherwise would let a token
 // holder hammer Web3Forms with a single order's retries.
-ordersRoutes.post(
-  '/:id/retry-notification',
-  rateLimit({ windowMs: 60_000, max: 5 }),
-  async (c) => {
+ordersRoutes.post('/:id/retry-notification', rateLimit({ windowMs: 60_000, max: 5 }), async (c) => {
   const id = c.req.param('id');
   if (!UUID_RE.test(id)) return c.json({ error: 'Invalid ID format' }, 400);
 
@@ -203,7 +193,11 @@ ordersRoutes.post(
         .limit(1);
       if (!attempt) return { notFound: 'attempt' as const };
 
-      if (attempt.status !== 'pending' && attempt.status !== 'failed' && attempt.status !== 'skipped') {
+      if (
+        attempt.status !== 'pending' &&
+        attempt.status !== 'failed' &&
+        attempt.status !== 'skipped'
+      ) {
         return { invalidStatus: attempt.status as string };
       }
 
@@ -249,7 +243,6 @@ ordersRoutes.post(
     console.error('[orders] retry-notification failed:', err);
     return c.json({ error: 'Failed to retry notification' }, 500);
   }
-  },
-);
+});
 
 export default ordersRoutes;

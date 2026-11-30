@@ -129,7 +129,10 @@ attributesRoutes.patch('/:id', async (c) => {
   }
 
   try {
-    const [existing] = await db.select().from(catalogAttributes).where(eq(catalogAttributes.id, id));
+    const [existing] = await db
+      .select()
+      .from(catalogAttributes)
+      .where(eq(catalogAttributes.id, id));
 
     if (!existing) {
       return c.json({ error: 'Attribute not found' }, 404);

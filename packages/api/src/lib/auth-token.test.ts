@@ -61,14 +61,18 @@ describe('signAdminToken / verifyAdminToken', () => {
     const expired = Buffer.from(
       JSON.stringify({ sub: 'admin', iat: Date.now() - 9_000_000, exp: Date.now() - 8_000_000 }),
     ).toString('base64url');
-    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'ADMIN' })).toString('base64url');
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'ADMIN' })).toString(
+      'base64url',
+    );
     expect(verifyAdminToken(`${header}.${expired}.${sig}`)).toBeNull();
   });
 
   it('rejects a token issued in the future beyond the clock skew', () => {
     const token = signAdminToken();
     const [, , sig] = token.split('.');
-    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'ADMIN' })).toString('base64url');
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'ADMIN' })).toString(
+      'base64url',
+    );
     const future = Buffer.from(
       JSON.stringify({ sub: 'admin', iat: Date.now() + 1_000_000, exp: Date.now() + 2_000_000 }),
     ).toString('base64url');
@@ -76,7 +80,9 @@ describe('signAdminToken / verifyAdminToken', () => {
   });
 
   it('rejects payloads that violate the contract fields', () => {
-    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'ADMIN' })).toString('base64url');
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'ADMIN' })).toString(
+      'base64url',
+    );
     const sign = (payload: unknown): string => {
       const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
       const { createHmac } = require('node:crypto') as typeof import('node:crypto');
@@ -89,6 +95,8 @@ describe('signAdminToken / verifyAdminToken', () => {
     expect(verifyAdminToken(sign({ sub: 'x'.repeat(129), iat: now, exp: now + 1000 }))).toBeNull();
     expect(verifyAdminToken(sign({ sub: 'admin', iat: 'now', exp: now + 1000 }))).toBeNull();
     expect(verifyAdminToken(sign({ sub: 'admin', iat: now, exp: 'later' }))).toBeNull();
-    expect(verifyAdminToken(`${header}.${Buffer.from('not json').toString('base64url')}.sig`)).toBeNull();
+    expect(
+      verifyAdminToken(`${header}.${Buffer.from('not json').toString('base64url')}.sig`),
+    ).toBeNull();
   });
 });

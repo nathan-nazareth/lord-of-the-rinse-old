@@ -45,7 +45,9 @@ describe('resolveDiscountTiers', () => {
   });
 
   it('keeps the tier list in the order the merchant wrote it', () => {
-    expect(resolveDiscountTiers('[{"minItems":4,"percent":15},{"minItems":2,"percent":10}]')).toEqual([
+    expect(
+      resolveDiscountTiers('[{"minItems":4,"percent":15},{"minItems":2,"percent":10}]'),
+    ).toEqual([
       { minItems: 4, percent: 15 },
       { minItems: 2, percent: 10 },
     ]);

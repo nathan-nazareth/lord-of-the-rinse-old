@@ -54,12 +54,7 @@ beforeEach(() => {
   process.env.WEB3FORMS_ACCESS_KEY = 'test-access-key';
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockReset();
-  for (const fn of [
-    mocks.db.select,
-    mocks.db.insert,
-    mocks.db.update,
-    mocks.db.delete,
-  ]) {
+  for (const fn of [mocks.db.select, mocks.db.insert, mocks.db.update, mocks.db.delete]) {
     fn.mockReset();
   }
   mocks.db.select.mockImplementation(() => mocks.chain());
@@ -76,9 +71,7 @@ describe('POST /api/webhook-submit — error sanitization', () => {
     // echoed that string straight to the client, leaking internal
     // hostnames.
     fetchMock.mockRejectedValueOnce(
-      new TypeError(
-        'fetch failed: https://internal-staging.svc.cluster.local:8443/api/web3forms',
-      ),
+      new TypeError('fetch failed: https://internal-staging.svc.cluster.local:8443/api/web3forms'),
     );
 
     const res = await app.request('/api/webhook-submit/submit', {

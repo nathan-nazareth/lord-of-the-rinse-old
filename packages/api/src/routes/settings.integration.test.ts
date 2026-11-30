@@ -5,7 +5,14 @@
 // when the test database is unreachable.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_DISCOUNT_TIERS } from '../lib/discount-tiers';
-import { adminToken, app, applyMigrations, client, reachable, resetTables } from '../test-utils/test-server';
+import {
+  adminToken,
+  app,
+  applyMigrations,
+  client,
+  reachable,
+  resetTables,
+} from '../test-utils/test-server';
 
 const adminHeaders = () => ({
   'Content-Type': 'application/json',

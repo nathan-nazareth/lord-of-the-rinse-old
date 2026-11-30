@@ -180,7 +180,9 @@ describe('GET /api/admin/stock-movements', () => {
   it('filters by variantId', async () => {
     setupSelectChain([]);
 
-    const res = await app.request('/api/admin/stock-movements?variantId=b0000000-0000-0000-0000-000000000001');
+    const res = await app.request(
+      '/api/admin/stock-movements?variantId=b0000000-0000-0000-0000-000000000001',
+    );
     expect(res.status).toBe(200);
   });
 
@@ -212,7 +214,9 @@ describe('GET /api/admin/stock-movements/stock-level/:variantId', () => {
     // Stock sum
     setupSelectChain([{ total: 25 }]);
 
-    const res = await app.request('/api/admin/stock-movements/stock-level/b0000000-0000-0000-0000-000000000001');
+    const res = await app.request(
+      '/api/admin/stock-movements/stock-level/b0000000-0000-0000-0000-000000000001',
+    );
     expect(res.status).toBe(200);
 
     const body = await res.json();
@@ -223,7 +227,9 @@ describe('GET /api/admin/stock-movements/stock-level/:variantId', () => {
   it('returns 404 for nonexistent variant', async () => {
     setupSelectChain([]);
 
-    const res = await app.request('/api/admin/stock-movements/stock-level/00000000-0000-0000-0000-000000000000');
+    const res = await app.request(
+      '/api/admin/stock-movements/stock-level/00000000-0000-0000-0000-000000000000',
+    );
     expect(res.status).toBe(404);
   });
 
@@ -231,7 +237,9 @@ describe('GET /api/admin/stock-movements/stock-level/:variantId', () => {
     setupSelectChain([{ id: 'b0000000-0000-0000-0000-000000000001' }]);
     setupSelectChain([{ total: 0 }]);
 
-    const res = await app.request('/api/admin/stock-movements/stock-level/b0000000-0000-0000-0000-000000000001');
+    const res = await app.request(
+      '/api/admin/stock-movements/stock-level/b0000000-0000-0000-0000-000000000001',
+    );
     expect(res.status).toBe(200);
 
     const body = await res.json();
@@ -300,7 +308,11 @@ describe('POST /api/admin/stock-movements', () => {
     const res = await app.request('/api/admin/stock-movements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ variantId: 'b0000000-0000-0000-0000-000000000001', quantity: 10, reason: 'New batch' }),
+      body: JSON.stringify({
+        variantId: 'b0000000-0000-0000-0000-000000000001',
+        quantity: 10,
+        reason: 'New batch',
+      }),
     });
 
     expect(res.status).toBe(201);
@@ -330,7 +342,11 @@ describe('POST /api/admin/stock-movements', () => {
     const res = await app.request('/api/admin/stock-movements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ variantId: 'b0000000-0000-0000-0000-000000000001', quantity: -5, reason: 'Correction' }),
+      body: JSON.stringify({
+        variantId: 'b0000000-0000-0000-0000-000000000001',
+        quantity: -5,
+        reason: 'Correction',
+      }),
     });
 
     expect(res.status).toBe(201);
@@ -347,7 +363,11 @@ describe('POST /api/admin/stock-movements', () => {
     const res = await app.request('/api/admin/stock-movements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ variantId: 'b0000000-0000-0000-0000-000000000001', quantity: -5, reason: 'Too much' }),
+      body: JSON.stringify({
+        variantId: 'b0000000-0000-0000-0000-000000000001',
+        quantity: -5,
+        reason: 'Too much',
+      }),
     });
 
     expect(res.status).toBe(400);
@@ -375,7 +395,11 @@ describe('POST /api/admin/stock-movements', () => {
     const res = await app.request('/api/admin/stock-movements', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ variantId: '00000000-0000-0000-0000-000000000000', quantity: 10, reason: 'Test' }),
+      body: JSON.stringify({
+        variantId: '00000000-0000-0000-0000-000000000000',
+        quantity: 10,
+        reason: 'Test',
+      }),
     });
 
     expect(res.status).toBe(404);
