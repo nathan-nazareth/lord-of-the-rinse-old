@@ -28,6 +28,12 @@ const { rateLimit, resetRateLimit } = await import('./rate-limit');
 const app = (options: { windowMs: number; max: number }) =>
   new Hono().use(realRateLimit(options)).get('/', (c) => c.json({ ok: true }));
 
+const nestedApp = (outer: { windowMs: number; max: number }, inner: { windowMs: number; max: number }) =>
+  new Hono()
+    .use(realRateLimit(outer))
+    .use(realRateLimit(inner))
+    .get('/', (c) => c.json({ ok: true }));
+
 describe('Rate limit middleware', () => {
   beforeEach(() => {
     resetRateLimit();
@@ -124,5 +130,28 @@ describe('Rate limit middleware', () => {
     expect(second.status).toBe(200);
 
     delete process.env.TRUSTED_PROXIES;
+  });
+
+  it('counts each request once per limiter when two limiters nest', async () => {
+    // Regression: the global /api/* limiter and a route limiter used to
+    // share one bucket per IP, so every request counted twice against
+    // the route budget and a 4/min route really allowed 2.
+    const limited = nestedApp({ windowMs: 60_000, max: 100 }, { windowMs: 60_000, max: 4 });
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const res = await limited.request('/', { headers: { 'x-forwarded-for': '10.0.0.9' } });
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200]);
+  });
+
+  it('still blocks when one limiter alone exceeds its own budget', async () => {
+    const limited = nestedApp({ windowMs: 60_000, max: 100 }, { windowMs: 60_000, max: 2 });
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const res = await limited.request('/', { headers: { 'x-forwarded-for': '10.0.0.10' } });
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([200, 200, 429]);
   });
 });

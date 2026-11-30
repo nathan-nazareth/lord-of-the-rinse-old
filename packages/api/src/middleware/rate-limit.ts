@@ -154,7 +154,15 @@ export function closeRateLimit(): void {
   buckets.clear();
 }
 
+let limiterSeq = 0;
+
 export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
+  // Each rateLimit() call gets its own namespace so its buckets cannot
+  // collide with another limiter's. Without this, the /api/* global
+  // limiter and a route limiter (e.g. checkout's 10/min) shared the
+  // `ip:<addr>` bucket and every request was counted twice against the
+  // route's budget, halving the real limit.
+  const namespace = `lim${(limiterSeq += 1)}`;
   // Skip rate limiting in test environments.
   if (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true') {
     return async (_c, next) => {
@@ -163,7 +171,11 @@ export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
   }
 
   return async (c, next) => {
-    const key = getKey(c, options.keyBy ? 'custom' : 'ip', options.keyBy);
+    const key = getKey(
+      c,
+      `${namespace}:${options.keyBy ? 'custom' : 'ip'}`,
+      options.keyBy,
+    );
     const { allowed, retryAfter } = check(key, options.max, options.windowMs);
 
     if (!allowed) {
