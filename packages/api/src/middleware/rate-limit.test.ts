@@ -8,7 +8,7 @@ function realRateLimit(options: { windowMs: number; max: number }) {
   return realRateLimitWith(rateLimit, options);
 }
 
-function realRateLimitWith(limiter: typeof rateLimit, options: { windowMs: number; max: number }) {
+function realRateLimitWith(limiter: typeof rateLimit, options: Parameters<typeof rateLimit>[0]) {
   const prevNodeEnv = process.env.NODE_ENV;
   const prevVitest = process.env.VITEST;
   delete process.env.VITEST;
@@ -20,7 +20,7 @@ function realRateLimitWith(limiter: typeof rateLimit, options: { windowMs: numbe
   return middleware;
 }
 
-const { rateLimit, resetRateLimit } = await import('./rate-limit');
+const { rateLimit, resetRateLimit, closeRateLimit, bucketCount } = await import('./rate-limit');
 
 const app = (options: { windowMs: number; max: number }) =>
   new Hono().use(realRateLimit(options)).get('/', (c) => c.json({ ok: true }));
@@ -138,6 +138,35 @@ describe('Rate limit middleware', () => {
     }
     expect(statuses).toEqual([200, 200, 200, 200]);
   });
+
+  it('evicts buckets beyond the 50k cap instead of growing forever', async () => {
+    const limiter = realRateLimitWith(rateLimit, {
+      windowMs: 60_000,
+      max: 10_000_000,
+      keyBy: (c) => c.req.header('x-client') ?? 'shared',
+    });
+    const many = new Hono().use(limiter).get('/', (c) => c.json({ ok: true }));
+
+    const total = 50_500;
+    const chunkSize = 500;
+    for (let start = 0; start < total; start += chunkSize) {
+      await Promise.all(
+        Array.from({ length: chunkSize }, (_, i) =>
+          many.request('/', { headers: { 'x-client': `client-${start + i}` } }),
+        ),
+      );
+    }
+
+    // Every client minted its own bucket; the map must have shed the
+    // soonest-expiring ones instead of keeping all 50_500.
+    expect(bucketCount()).toBeLessThanOrEqual(50_000);
+    expect(bucketCount()).toBeGreaterThan(0);
+  });
+
+  // The interval sweep itself is unreachable in tests by design: the module
+  // refuses to start its timer while VITEST is set (a lingering interval
+  // would keep vitest forks alive). The eviction logic it calls is covered
+  // by the cap test above.
 
   it('still blocks when one limiter alone exceeds its own budget', async () => {
     const limited = nestedApp({ windowMs: 60_000, max: 100 }, { windowMs: 60_000, max: 2 });

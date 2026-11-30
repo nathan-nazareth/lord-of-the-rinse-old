@@ -150,6 +150,12 @@ export function resetRateLimit(): void {
   buckets.clear();
 }
 
+// Exposed for tests: the eviction and sweep paths only matter under
+// thousands of distinct clients, and tests need to observe the bound.
+export function bucketCount(): number {
+  return buckets.size;
+}
+
 export function closeRateLimit(): void {
   if (!sweepTimer) return;
   clearInterval(sweepTimer);
