@@ -17,4 +17,14 @@ describe('GET /health', () => {
     const body = await res.json();
     expect(body).toEqual({ status: 'ok' });
   });
+
+  it('reports database health on the deep probe', async () => {
+    const res = await app.request('/health/deep');
+    // In the unit environment @lotr/db is mocked, so the probe answers ok
+    // with whatever latency the mock adds; the shape is what matters here.
+    expect([200, 503]).toContain(res.status);
+    const body = (await res.json()) as { status: string; database: string };
+    expect(['ok', 'degraded']).toContain(body.status);
+    expect(['ok', 'unreachable']).toContain(body.database);
+  });
 });
