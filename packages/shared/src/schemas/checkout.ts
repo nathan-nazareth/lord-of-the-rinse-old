@@ -8,10 +8,14 @@ export const checkoutItemSchema = z.object({
 });
 
 export const checkoutRequestSchema = z.object({
-  items: z.array(checkoutItemSchema).min(1),
-  customerName: z.string().min(1),
-  customerEmail: z.string().email(),
-  customerPhone: z.string().optional(),
+  // A cart line per distinct variant; the catalogue only has a handful of
+  // attributes, so 100 generous. The cap keeps one request from driving a
+  // 10k-row IN() lookup plus a like-numbered lock/stock loop inside the
+  // checkout transaction.
+  items: z.array(checkoutItemSchema).min(1).max(100),
+  customerName: z.string().min(1).max(200),
+  customerEmail: z.string().email().max(254),
+  customerPhone: z.string().max(50).optional(),
   // The total the storefront displayed when the customer confirmed the
   // order. The server always charges its own DB-derived total; this field
   // exists only to detect drift — an admin changing variant prices or

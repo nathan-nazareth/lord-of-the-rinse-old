@@ -8,8 +8,8 @@ export const settingSchema = z.object({
 });
 
 export const settingsUpdateSchema = z.object({
-  key: z.string().min(1),
-  value: z.string(),
+  key: z.string().min(1).max(100),
+  value: z.string().max(10_000),
 });
 
 // Mirrors the public portion of the catalog response shape (see
