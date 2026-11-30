@@ -66,6 +66,18 @@ The Vite dev server proxies `/api/*` to the API, so the storefront needs no extr
 configuration in development. In production `VITE_API_URL` stays empty and the
 `/api/*` rewrite in `vercel.json` points at the deployed API.
 
+### Operations notes
+
+- `GET /health` answers from the process alone; `GET /health/deep` also runs
+  `select 1` against Postgres and answers 503 when it cannot, for uptime
+  monitors and deploy checks.
+- Every `/api/*` request is rate limited to 120/min per client; checkout adds
+  its own 10/min and admin login 5/min. Bodies over 1 MiB are rejected with
+  413 before parsing.
+- The admin order list and stock-movement history return the 500 most recent
+  rows; production queue is uncapped because truncating it would hide open
+  work.
+
 ## Commands
 
 | Command                | What it does                                            |
