@@ -119,7 +119,12 @@ describe('HomeProvider cart store wiring', () => {
       vi.fn().mockResolvedValue({
         ok: true,
         status: 201,
-        json: () => Promise.resolve({ reference: 'LOR-20260523-0001', status: 'new' }),
+        json: () =>
+          Promise.resolve({
+            reference: 'LOR-20260523-0001',
+            status: 'new',
+            order: { total: '22.50' },
+          }),
       }),
     );
 
@@ -130,14 +135,22 @@ describe('HomeProvider cart store wiring', () => {
     });
     expect(result.current.cart.items).toHaveLength(1);
 
+    let outcome: Awaited<ReturnType<typeof result.current.handleCheckout>> | undefined;
     await act(async () => {
-      await result.current.handleCheckout({ name: 'Test', email: 'test@test.com', phone: '123' });
+      outcome = await result.current.handleCheckout({
+        name: 'Test',
+        email: 'test@test.com',
+        phone: '123',
+      });
     });
 
     expect(result.current.cart.items).toHaveLength(0);
     expect(result.current.justOrdered).toBe(true);
     expect(result.current.confirmationItemCount).toBe(2);
     expect(result.current.lastOrderReference).toBe('LOR-20260523-0001');
+    // The amount the server charged is carried to the confirmation page.
+    expect(result.current.lastOrderTotal).toBe('22.50');
+    expect(outcome?.total).toBe('22.50');
   });
 
   it('reports the new total when the server rejects a stale quoted total', async () => {

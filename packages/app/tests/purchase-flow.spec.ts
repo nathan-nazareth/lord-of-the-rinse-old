@@ -8,12 +8,22 @@ const REFERENCE = 'LOR-20260101-0001';
 // holds the selected combination.
 const CATALOG = {
   attributes: {
-    shape: [{ id: 'shape-square', name: 'Square', slug: 'shape-square', type: 'shape', displayOrder: 1 }],
+    shape: [
+      { id: 'shape-square', name: 'Square', slug: 'shape-square', type: 'shape', displayOrder: 1 },
+    ],
     scent: [
-      { id: 'scent-lavender', name: 'Lavender', slug: 'scent-lavender', type: 'scent', displayOrder: 1 },
+      {
+        id: 'scent-lavender',
+        name: 'Lavender',
+        slug: 'scent-lavender',
+        type: 'scent',
+        displayOrder: 1,
+      },
     ],
     size: [{ id: 'size-75g', name: '75g', slug: 'size-75g', type: 'size', displayOrder: 1 }],
-    color: [{ id: 'color-white', name: 'White', slug: 'color-white', type: 'color', displayOrder: 1 }],
+    color: [
+      { id: 'color-white', name: 'White', slug: 'color-white', type: 'color', displayOrder: 1 },
+    ],
   },
   variants: [
     {
@@ -50,7 +60,11 @@ test('Storefront - Purchase Flow - builds a soap, adds it to the cart and checks
     await route.fulfill({
       status: 201,
       contentType: 'application/json',
-      body: JSON.stringify({ reference: REFERENCE, status: 'new' }),
+      body: JSON.stringify({
+        reference: REFERENCE,
+        status: 'new',
+        order: { total: '26.10' },
+      }),
     });
   });
 
@@ -89,6 +103,8 @@ test('Storefront - Purchase Flow - builds a soap, adds it to the cart and checks
 
   await expect(page.getByText('Order confirmed')).toBeVisible();
   await expect(page.getByText(`Ref: ${REFERENCE}`)).toBeVisible();
+  // The page shows what the server charged.
+  await expect(page.getByText('Total paid: $26.10')).toBeVisible();
 
   expect(checkoutBodies).toHaveLength(1);
   const body = checkoutBodies[0];

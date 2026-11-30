@@ -1,11 +1,16 @@
 import { IconCheck, IconSparkles } from '@tabler/icons-react';
 import type React from 'react';
+import { formatMoney } from '../utils/currency';
 
 const ConfirmationPage: React.FC<{
   itemCount: number;
   orderReference?: string;
+  /** What the server charged, as a plain amount. */
+  total?: string;
+  /** The currency the shop prices in. */
+  currency?: string;
   onContinue: () => void;
-}> = ({ itemCount, orderReference, onContinue }) => (
+}> = ({ itemCount, orderReference, total, currency, onContinue }) => (
   <div className="min-h-screen bg-parchment-100 flex items-center justify-center px-4">
     <div className="card-apothecary p-10 max-w-sm w-full text-center">
       <div className="w-24 h-24 bg-botanical-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -23,6 +28,11 @@ const ConfirmationPage: React.FC<{
       {orderReference && (
         <p className="text-ink-600 font-display font-semibold text-sm mb-2 bg-parchment-200 rounded-lg px-3 py-2 inline-block">
           Ref: {orderReference}
+        </p>
+      )}
+      {total !== undefined && (
+        <p className="text-ink-700 font-display font-semibold text-lg mb-2">
+          Total paid: {formatMoney(Number(total), currency)}
         </p>
       )}
       <p className="text-ink-400 mb-10">

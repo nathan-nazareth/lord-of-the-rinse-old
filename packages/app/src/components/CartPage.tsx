@@ -21,6 +21,8 @@ const CartPage: React.FC<{
   justAdded?: boolean;
   justOrdered?: boolean;
   orderedItemCount?: number;
+  /** What the last order was charged, as a plain amount. */
+  orderedTotal?: string;
   onDismissOrdered?: () => void;
 }> = ({
   cart,
@@ -32,6 +34,7 @@ const CartPage: React.FC<{
   justAdded,
   justOrdered,
   orderedItemCount,
+  orderedTotal,
   onDismissOrdered,
 }) => {
   const { data: catalog } = useCatalog();
@@ -75,6 +78,11 @@ const CartPage: React.FC<{
                 Order placed!
               </h2>
               <p className="text-ink-500 text-lg mb-2">Thank you for your order.</p>
+              {orderedTotal !== undefined && (
+                <p className="text-ink-700 font-display font-semibold text-lg mb-2">
+                  Total paid: {formatMoney(Number(orderedTotal), currency)}
+                </p>
+              )}
               <p className="text-ink-400 mb-10">
                 {orderedItemCount} soap{orderedItemCount !== 1 ? 's' : ''} confirmed — we&apos;ll
                 begin crafting them soon.

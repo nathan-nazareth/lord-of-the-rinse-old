@@ -23,6 +23,8 @@ const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 export interface CheckoutResult {
   /** The order reference when the order was placed. */
   reference?: string;
+  /** What the server charged for the order. */
+  total?: string;
   /** Why the order was not placed, in words the customer can act on. */
   error?: string;
 }
@@ -46,6 +48,8 @@ interface HomeContextValue {
   justOrdered: boolean;
   confirmationItemCount: number;
   lastOrderReference: string;
+  /** What the last order was charged, as a plain amount. */
+  lastOrderTotal?: string;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -82,6 +86,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationItemCount, setConfirmationItemCount] = useState(0);
   const [lastOrderReference, setLastOrderReference] = useState('');
+  const [lastOrderTotal, setLastOrderTotal] = useState<string | undefined>(undefined);
   const [justOrdered, setJustOrdered] = useState(false);
   const [legacyCartCleared, setLegacyCartCleared] = useState(false);
   const [cartFullNotice, setCartFullNotice] = useState(false);
@@ -173,15 +178,16 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
         }
         setIsSubmitting(false);
       };
-      const finalizeSuccess = (ref: string): CheckoutResult => {
+      const finalizeSuccess = (ref: string, total?: string): CheckoutResult => {
         setConfirmationItemCount(totalQuantity);
         setLastOrderReference(ref);
+        setLastOrderTotal(total);
         setJustOrdered(true);
         clearCart();
         clearFormState();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         releaseController();
-        return { reference: ref };
+        return { reference: ref, total };
       };
 
       const fail = (error?: string): CheckoutResult => {
@@ -219,9 +225,9 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
         });
 
         if (response.ok) {
-          let data: { reference?: string } = {};
+          let data: { reference?: string; order?: { total?: string } } = {};
           try {
-            data = (await response.json()) as { reference?: string };
+            data = (await response.json()) as { reference?: string; order?: { total?: string } };
           } catch (err) {
             console.error('[Checkout] Server returned a non-JSON success response', err);
             return fail();
@@ -230,7 +236,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
             console.error('[Checkout] Server response missing reference');
             return fail();
           }
-          return finalizeSuccess(data.reference);
+          return finalizeSuccess(data.reference, data.order?.total);
         }
 
         if (response.status >= 400 && response.status < 500) {
@@ -313,6 +319,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
         justOrdered,
         confirmationItemCount,
         lastOrderReference,
+        lastOrderTotal,
         removeItem,
         updateQuantity,
         clearCart,

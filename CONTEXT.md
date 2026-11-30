@@ -40,7 +40,7 @@ A deployment context for commands. `storefront` covers the customer-facing app; 
 
 - **Context:** The catalog query lives in the client cache, so an operator edit between the customer's page load and the checkout could charge a different amount than the one on screen.
 - **Decision:** The checkout request carries `quotedTotal`. The server compares it with the total it computed inside the order transaction and answers `409` with its own total before writing anything. The storefront refetches the catalog and asks the customer to confirm the new total.
-- **Consequence:** A price or tier change can no longer be charged silently. The customer confirms the new number, and no order exists when the price moved.
+- **Consequence:** A price or tier change can no longer be charged silently. The customer confirms the new number, and no order exists when the price moved. The confirmation page, the cart and the order summary show what the server charged.
 
 ### 2026-11-30 — The admin panel edits the policy the shop charges
 

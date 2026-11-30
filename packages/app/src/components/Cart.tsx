@@ -16,8 +16,8 @@ import { useRateLimitStore } from '../stores/useRateLimitStore';
 import type { CartItem as CartItemType } from '../types/cart';
 import type { DiscountTier } from '../types/catalog';
 import type { Customer } from '../types/webhook';
-import { calculateDiscount } from '../utils/pricing';
 import { formatMoney } from '../utils/currency';
+import { calculateDiscount } from '../utils/pricing';
 import { validateEmail, validateName, validatePhone } from '../utils/validators';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
@@ -169,10 +169,13 @@ const CheckoutForm: React.FC<{
   );
 };
 
-const OrderConfirmation: React.FC<{ itemCount: number; onContinue: () => void }> = ({
-  itemCount,
-  onContinue,
-}) => (
+const OrderConfirmation: React.FC<{
+  itemCount: number;
+  /** What the server charged, as a plain amount. */
+  total?: string;
+  currency?: string;
+  onContinue: () => void;
+}> = ({ itemCount, total, currency, onContinue }) => (
   <div className="p-8 text-center space-y-5">
     <div className="w-16 h-16 bg-botanical-100 rounded-full flex items-center justify-center mx-auto">
       <IconCheck className="w-8 h-8 text-botanical-600" />
@@ -183,6 +186,11 @@ const OrderConfirmation: React.FC<{ itemCount: number; onContinue: () => void }>
       <p className="text-ink-600 font-medium">
         {itemCount} soap{itemCount > 1 ? 's' : ''} confirmed
       </p>
+      {total !== undefined && (
+        <p className="text-ink-700 font-display font-semibold mt-1">
+          Total paid: {formatMoney(Number(total), currency)}
+        </p>
+      )}
     </div>
     <button type="button" onClick={onContinue} className="btn-apothecary btn-primary btn-full">
       Continue Shopping
@@ -203,6 +211,7 @@ export const Cart: React.FC<CartProps> = ({
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showAddedToCart, setShowAddedToCart] = useState(false);
   const [orderItemCount, setOrderItemCount] = useState(0);
+  const [orderTotal, setOrderTotal] = useState<string | undefined>(undefined);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showRateLimitModal, setShowRateLimitModal] = useState(false);
@@ -348,15 +357,16 @@ export const Cart: React.FC<CartProps> = ({
       });
 
       if (response.ok) {
-        let data: { reference?: string } = {};
+        let data: { reference?: string; order?: { total?: string } } = {};
         try {
-          data = (await response.json()) as { reference?: string };
+          data = (await response.json()) as { reference?: string; order?: { total?: string } };
         } catch {
           data = {};
         }
         if (data.reference) {
           recordSubmission(WINDOW_MS);
           setOrderItemCount(cart.totalQuantity);
+          setOrderTotal(data.order?.total);
           setShowConfirmation(true);
           onClearCart();
           return;
@@ -418,6 +428,8 @@ export const Cart: React.FC<CartProps> = ({
       if (result.success) {
         recordSubmission(WINDOW_MS);
         setOrderItemCount(cart.totalQuantity);
+        // The webhook fallback has no server total to show.
+        setOrderTotal(undefined);
         setShowConfirmation(true);
         onClearCart();
       } else {
@@ -473,7 +485,12 @@ export const Cart: React.FC<CartProps> = ({
 
         <div className="flex-1 overflow-y-auto">
           {showConfirmation ? (
-            <OrderConfirmation itemCount={orderItemCount} onContinue={onClose} />
+            <OrderConfirmation
+              itemCount={orderItemCount}
+              total={orderTotal}
+              currency={currency}
+              onContinue={onClose}
+            />
           ) : showAddedToCart ? (
             <div className="p-8 text-center space-y-5">
               <div className="w-16 h-16 bg-botanical-100 rounded-full flex items-center justify-center mx-auto">

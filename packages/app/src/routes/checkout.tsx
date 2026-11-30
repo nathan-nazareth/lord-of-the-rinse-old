@@ -30,7 +30,7 @@ function CheckoutContent() {
         if (result.reference) {
           await navigate({
             to: '/confirmation',
-            search: { ref: result.reference, count: cart.totalQuantity },
+            search: { ref: result.reference, count: cart.totalQuantity, total: result.total },
           });
         } else {
           setErrorMessage(result.error ?? 'Failed to place order. Please try again.');

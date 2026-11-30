@@ -11,6 +11,7 @@ function CartContent() {
     clearCart,
     justOrdered,
     confirmationItemCount,
+    lastOrderTotal,
     handleDismissOrdered,
   } = useHomeContext();
 
@@ -26,6 +27,7 @@ function CartContent() {
       onUpdateQuantity={updateQuantity}
       justOrdered={justOrdered}
       orderedItemCount={confirmationItemCount}
+      orderedTotal={lastOrderTotal}
       onDismissOrdered={handleDismissOrdered}
     />
   );
