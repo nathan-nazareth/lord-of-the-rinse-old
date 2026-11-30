@@ -57,8 +57,9 @@ Two databases, on purpose:
 | `bun run dev` | Vite dev server for the app on <http://localhost:3000>. |
 | `bun run dev:api` | API on <http://localhost:3001>. |
 | `bun run build` | Production build of the app. |
-| `bun run lint` | Biome lint across all four packages. |
+| `bun run lint` | Biome check (lint + format + import order) across all four packages. |
 | `bun run format` | Biome format the app package. |
+| `bun run typecheck` | `tsc --noEmit` across app, api, db and shared. |
 | `bun run test` | Unit tests of every package (app, api, db, shared). |
 | `bun run test:e2e` | Playwright storefront specs. |
 | `bun run --filter @lotr/api test` | One package's tests only. |
@@ -89,11 +90,15 @@ Three tiers, all run with Vitest except the last:
    `TEST_DATABASE_URL` (defaults to `postgresql://postgres:postgres@localhost:5432/lotr_test`).
    The suites share one database, so `packages/api/vitest.config.ts` sets
    `fileParallelism: false`; they skip themselves when the database is
-   unreachable.
+   unreachable. `packages/db` has one too: it replays the drizzle migration
+   chain on a throwaway database it creates and drops.
 3. **E2E** — Playwright in `packages/app/tests/`. The Vite dev server needs over
    a minute to boot on a cold cache, so the config allows 180 s for the server
    and 120 s per test, and runs a single worker. Point `CHROME_PATH` at a local
    Chrome binary to skip `playwright install`.
+
+CI (`.github/workflows/ci.yml`) lints, typechecks, tests (with a `lotr_test`
+Postgres service) and builds every package on push.
 
 ## Things That Will Bite You
 
