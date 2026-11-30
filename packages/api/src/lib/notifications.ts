@@ -1,6 +1,6 @@
 import { db, sql } from '@lotr/db';
 import { commerceSettings, notificationAttempts, orderLines, orders } from '@lotr/db/schema';
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: '€',
@@ -131,6 +131,7 @@ export async function dispatchNotification(orderId: string): Promise<void> {
       .select()
       .from(notificationAttempts)
       .where(eq(notificationAttempts.orderId, orderId))
+      .orderBy(desc(notificationAttempts.id))
       .for('update')
       .limit(1);
     if (!attempt) return { claimed: false as const };
