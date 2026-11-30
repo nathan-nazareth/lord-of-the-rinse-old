@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { SoapScent, SoapShape } from '../../types';
 
 export type FormStep = 'landing' | 'shape' | 'scent' | 'color' | 'size' | 'quantity';
 
@@ -98,6 +99,19 @@ export const useFormStore = create<FormState & FormActions>()(
               }
               if (typeof s.quantity !== 'string') {
                 s.quantity = '';
+              }
+              // Sanitize shape and scent against the current enums the
+              // same way: a stale or hand-crafted value would reach
+              // SoapForm's SIZE_LIMITS[shape] lookup and crash the
+              // builder with a TypeError instead of rendering.
+              if (!(Object.values(SoapShape) as string[]).includes(s.shape as string)) {
+                s.shape = null;
+                if (s.currentStep !== 'landing') {
+                  s.currentStep = 'shape';
+                }
+              }
+              if (!(Object.values(SoapScent) as string[]).includes(s.scent as string)) {
+                s.scent = null;
               }
             }
             return parsed as { state: unknown; version?: number };

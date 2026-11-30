@@ -120,4 +120,30 @@ describe('useFormStore', () => {
     expect(state.visited).toBe(true);
     expect(state.currentStep).toBe('scent');
   });
+
+  it('resets a persisted shape or scent that is no longer a valid enum value', async () => {
+    // A stale or hand-crafted value would reach SoapForm's SIZE_LIMITS
+    // lookup and crash the builder instead of rendering.
+    const persistedData = {
+      state: {
+        shape: 'Star',
+        scent: 'Bacon',
+        color: 'Yellow',
+        size: 50,
+        quantity: '7',
+        currentStep: 'size',
+        visited: true,
+      },
+      version: 1,
+    };
+    mockStorage.setItem('soap_form_state', JSON.stringify(persistedData));
+
+    useFormStore.persist.rehydrate();
+    await new Promise((r) => setTimeout(r, 10));
+
+    const state = useFormStore.getState();
+    expect(state.shape).toBeNull();
+    expect(state.scent).toBeNull();
+    expect(state.currentStep).toBe('shape');
+  });
 });
