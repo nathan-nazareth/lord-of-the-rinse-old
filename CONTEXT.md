@@ -71,3 +71,9 @@ A deployment context for commands. `storefront` covers the customer-facing app; 
 - **Context:** `GET /api/orders` and `GET /api/admin/stock-movements` selected every row ever written before responding; the admin dashboard degraded linearly with order history.
 - **Decision:** Both lists cap at the 500 most recent rows. `production-queue` stays uncapped on purpose: truncating it would silently hide soaps the shop still owes.
 - **Consequence:** Older orders and movement history are reachable by filtering to what you need rather than scrolling one unbounded payload.
+
+### 2026-11-30 — Request bodies are capped at 1 MiB
+
+- **Context:** Every route validates with Zod after the body is parsed, so an unbounded request was fully parsed into memory before being rejected — a cheap denial-of-service vector on every public endpoint.
+- **Decision:** The hono `bodyLimit` middleware rejects `/api/*` bodies over 1 MiB with 413 before parsing. A 100-item checkout payload is a few kilobytes, so the cap is far above legitimate traffic.
+- **Consequence:** Wholesale-scale carts (100 items × ~200 bytes) still fit comfortably; anything larger needs a dedicated bulk-order channel.
