@@ -41,12 +41,14 @@ createdb lotr_test
 # Apply the schema.
 bun run --filter @lotr/db migrate
 
-# Optional: seed the admin options used by the admin panel.
+# Create the admin panel tables, then seed the admin options.
+bun run --filter @lotr/db admin:push
 bun run --filter @lotr/db admin:seed
 
-# Copy the environment templates and fill in the values.
-cp packages/api/.env.example packages/api/.env
-cp packages/app/.env.example packages/app/.env.local
+# Copy the environment template and split it into the per-package files Bun
+# actually loads (see the header of .env.example for which keys go where).
+cp .env.example packages/api/.env
+cp .env.example packages/app/.env
 ```
 
 `packages/api/.env` needs at least `DATABASE_URL`, `ADMIN_PASSWORD` (16+ characters),
