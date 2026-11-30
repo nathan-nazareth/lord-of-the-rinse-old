@@ -112,6 +112,13 @@ Three tiers, all run with Vitest except the last:
 - **The admin SQLite tables have their own schema.** They are created with
   `bun run --filter @lotr/db admin:push`, seeded with `admin:seed`, and are not
   touched by the Postgres migrations.
+- **The admin panel has two catalogues.** The Products and Options pages still
+  edit the SQLite `admin_products` and `admin_options` tables, which the
+  storefront never reads. The storefront sells the Postgres `soap_variants`.
+  The Discounts page and the Orders views read what the storefront reads.
+- **Checkout refuses a stale quote.** The client sends `quotedTotal` and the
+  server answers `409` when its own total differs. Keep that check, it is the
+  only thing that stops a price edit from being charged silently.
 
 ## Environment Variables
 

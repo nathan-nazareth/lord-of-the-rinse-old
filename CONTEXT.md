@@ -29,3 +29,27 @@ A deployment context for commands. `storefront` covers the customer-facing app; 
 - **Context:** Issue #44 was paused pending PRD #56 (admin dashboard). Grooming HITL confirmed cmdk infrastructure does not depend on admin routes.
 - **Decision:** Palette infra proceeds in parallel. `useCommandStore` supports dual-surface registration from day one. Admin product commands land when admin routes exist.
 - **Consequence:** #44–#47 are unblocked. #56 body updated to reflect this.
+
+### 2026-11-30 — The server owns the discount policy
+
+- **Context:** The storefront kept its own copy of the bulk discount tiers while checkout resolved the tiers from Postgres `commerce_settings.discount_tiers`. The shop quoted $39.15 and charged $43.50 for the same cart.
+- **Decision:** One resolver, `packages/api/src/lib/discount-tiers.ts`, owns the policy. `/api/catalog` publishes the resolved tiers, the storefront quotes from them and holds no default copy, and checkout resolves the same list. A missing row falls back to the platform defaults; a malformed value falls back too and logs a warning.
+- **Consequence:** The quoted total and the charged total are the same numbers. The app cannot fall back to its own tiers, so a catalog that fails to load means no discount, which under-quotes rather than over-charges.
+
+### 2026-11-30 — Checkout refuses a total the customer did not confirm
+
+- **Context:** The catalog query lives in the client cache, so an operator edit between the customer's page load and the checkout could charge a different amount than the one on screen.
+- **Decision:** The checkout request carries `quotedTotal`. The server compares it with the total it computed inside the order transaction and answers `409` with its own total before writing anything. The storefront refetches the catalog and asks the customer to confirm the new total.
+- **Consequence:** A price or tier change can no longer be charged silently. The customer confirms the new number, and no order exists when the price moved.
+
+### 2026-11-30 — The admin panel edits the policy the shop charges
+
+- **Context:** The admin Discounts page wrote the SQLite `admin_discounts` table, which nothing in the storefront reads. There was no view of the orders the shop had taken.
+- **Decision:** The Discounts page reads the effective tiers from `/api/catalog` and writes them through `PUT /api/admin/settings`, with `DELETE /api/admin/settings/discount_tiers` restoring the platform defaults. Orders are read from `/api/orders`, and the server sends the allowed status transitions with the order so the panel does not keep its own copy.
+- **Consequence:** An operator edit now changes what customers are quoted and charged. The legacy SQLite routes stay, so the Products and Options pages still edit tables the storefront does not read. That gap is known and untouched.
+
+### 2026-11-30 — The storefront only sells what the catalog stocks
+
+- **Context:** The variant matcher skipped any dimension whose selected value was not sold. A selection with nothing left to narrow on matched an arbitrary variant, so the cart could hold a different soap at a different price.
+- **Decision:** A selection that cannot narrow the catalogue matches nothing, and the form says so. Dimensions that no sellable variant carries, a cosmetic colour for instance, still do not narrow the search.
+- **Consequence:** "This combination isn't in the catalogue yet" now means it. The panels read one catalogue and one policy each, and neither has a second copy to drift.
