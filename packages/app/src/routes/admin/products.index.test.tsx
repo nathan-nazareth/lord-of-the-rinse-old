@@ -50,7 +50,7 @@ describe('admin products index route', () => {
 
   it('redirects unauthenticated visitors', () => {
     useAdminStore.setState({ isAuthenticated: false, authToken: null, tokenExpiresAt: null });
-    expect(() => Route.options.beforeLoad?.()).toThrow();
+    expect(() => Route.options.beforeLoad?.({} as never)).toThrow();
   });
 
   it('shows the loading state', () => {
@@ -60,7 +60,7 @@ describe('admin products index route', () => {
       error: null,
     } as unknown as ReturnType<typeof useAdminProducts>);
     vi.mocked(useDeleteProduct).mockReturnValue(deleteMutation() as never);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     expect(screen.getByText('Loading products…')).toBeTruthy();
   });
@@ -72,7 +72,7 @@ describe('admin products index route', () => {
       error: new Error('denied'),
     } as unknown as ReturnType<typeof useAdminProducts>);
     vi.mocked(useDeleteProduct).mockReturnValue(deleteMutation() as never);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     expect(screen.getByText('Failed to load products')).toBeTruthy();
   });
@@ -88,7 +88,7 @@ describe('admin products index route', () => {
       error: null,
     } as unknown as ReturnType<typeof useAdminProducts>);
     vi.mocked(useDeleteProduct).mockReturnValue(deleteMutation({ mutate }) as never);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
 
     expect(screen.getByText(/Oval Lemongrass — oval \/ lemongrass \/ green/)).toBeTruthy();
@@ -111,7 +111,7 @@ describe('admin products index route', () => {
         error: new Error('foreign key constraint'),
       }) as never,
     );
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     const banner = screen.getByText(/Failed to delete product:/);
     expect(banner.textContent).toContain('foreign key constraint');

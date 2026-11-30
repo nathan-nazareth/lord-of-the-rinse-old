@@ -57,7 +57,7 @@ describe('admin orders index route', () => {
 
   it('redirects unauthenticated visitors', () => {
     useAdminStore.setState({ isAuthenticated: false, authToken: null, tokenExpiresAt: null });
-    expect(() => Route.options.beforeLoad?.()).toThrow();
+    expect(() => Route.options.beforeLoad?.({} as never)).toThrow();
   });
 
   it('shows the loading state', () => {
@@ -66,7 +66,7 @@ describe('admin orders index route', () => {
       isLoading: true,
       error: null,
     } as unknown as ReturnType<typeof useAdminOrders>);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     expect(screen.getByText('Loading orders…')).toBeTruthy();
   });
@@ -77,7 +77,7 @@ describe('admin orders index route', () => {
       isLoading: false,
       error: new Error('denied'),
     } as unknown as ReturnType<typeof useAdminOrders>);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     const banner = screen.getByText(/Failed to load orders:/);
     expect(banner.textContent).toContain('denied');
@@ -89,7 +89,7 @@ describe('admin orders index route', () => {
       isLoading: false,
       error: null,
     } as unknown as ReturnType<typeof useAdminOrders>);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     expect(screen.getByText('No orders yet.')).toBeTruthy();
   });
@@ -100,7 +100,7 @@ describe('admin orders index route', () => {
       isLoading: false,
       error: null,
     } as unknown as ReturnType<typeof useAdminOrders>);
-    const Page = Route.options.component;
+    const Page = Route.options.component as React.ComponentType;
     render(<Page />);
     expect(screen.getByText('2 total')).toBeTruthy();
     expect(screen.getByText('LOR-20261130-0001')).toBeTruthy();
