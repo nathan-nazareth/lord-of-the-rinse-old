@@ -65,7 +65,7 @@ describe('Cart sidebar totals', () => {
     expect(cta.textContent).toContain('₹');
   });
 
-  it('uses admin-configured discount tiers, not the hardcoded defaults', () => {
+  it('uses admin-configured discount tiers, not a hardcoded default', () => {
     // Admin tiers: 3+ items → 20%. With 3 items the hardcoded default
     // would be 10% (default 10% tier kicks in at 2 items), so the
     // computed total differs by 10% of the subtotal.
@@ -98,14 +98,15 @@ describe('Cart sidebar totals', () => {
     expect(cta.textContent).toMatch(/₹\s*480/);
   });
 
-  it('falls back to default tiers when the catalog returns none', () => {
+  it('quotes no discount when the catalog publishes no tiers', () => {
     vi.mocked(useCatalog).mockReturnValue({
       data: { settings: {} } as unknown as ReturnType<typeof useCatalog>['data'],
       isLoading: false,
       error: null,
     } as unknown as ReturnType<typeof useCatalog>);
 
-    // 4 items triggers the hardcoded 15% default tier.
+    // 4 items. The storefront must not invent a tier the server never
+    // published, so the quote is the full subtotal.
     const cart4 = {
       items: [
         makeItem({ id: 'a' }),
@@ -126,6 +127,7 @@ describe('Cart sidebar totals', () => {
       />,
     );
 
-    expect(screen.getByText(/15% off/i)).toBeTruthy();
+    expect(screen.queryByText(/15% off/i)).toBeNull();
+    expect(screen.queryByText(/Bulk Discount/i)).toBeNull();
   });
 });

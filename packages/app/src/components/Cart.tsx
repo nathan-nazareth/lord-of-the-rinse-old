@@ -17,20 +17,10 @@ import type { CartItem as CartItemType } from '../types/cart';
 import type { DiscountTier } from '../types/catalog';
 import type { Customer } from '../types/webhook';
 import { calculateDiscount } from '../utils/pricing';
+import { formatMoney } from '../utils/currency';
 import { validateEmail, validateName, validatePhone } from '../utils/validators';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  EUR: '€',
-  GBP: '£',
-  INR: '₹',
-};
-
-function resolveCurrencySymbol(isoCode: string | null | undefined): string {
-  if (!isoCode) return '₹';
-  return CURRENCY_SYMBOLS[isoCode.toUpperCase()] ?? `${isoCode} `;
-}
 
 interface CartProps {
   cart: {
@@ -224,11 +214,11 @@ export const Cart: React.FC<CartProps> = ({
   const lastSubmission = useRateLimitStore((s) => s.lastSubmission);
   const recordSubmission = useRateLimitStore((s) => s.recordSubmission);
   // Use the same catalog-driven currency + discount tiers as CartPage and
-  // CheckoutPage. Hardcoding '₹' / DEFAULT_TIERS here meant a configured
+  // CheckoutPage. Hardcoding '₹' / a local tier table here meant a configured
   // admin discount tier or non-LKR currency silently disagreed with the
-  // cart and checkout pages.
-  const { data: catalog } = useCatalog();
-  const currency = resolveCurrencySymbol(catalog?.settings?.currency);
+  // cart and checkout pages — and with what the server charges.
+  const { data: catalog, refetch: refetchCatalog } = useCatalog();
+  const currency = catalog?.settings?.currency;
   const discountTiers: DiscountTier[] | undefined = catalog?.settings?.discount_tiers;
   const WINDOW_MS = 300_000;
   const cooldownRemaining = React.useMemo(() => {
@@ -347,6 +337,11 @@ export const Cart: React.FC<CartProps> = ({
           customerName: customer.name,
           customerEmail: customer.email,
           customerPhone: customer.phone,
+          // The server compares this against its own total and refuses the
+          // order (409) when they differ, so a price edit between the
+          // customer's catalog load and this checkout is never charged
+          // silently.
+          quotedTotal: total.toFixed(2),
           items: checkoutItems,
         }),
         signal: controller.signal,
@@ -374,13 +369,21 @@ export const Cart: React.FC<CartProps> = ({
         // instead of a generic "try again" message. Cap the body so a
         // pathological 4xx response can't OOM the modal.
         let serverMessage = 'Order failed. Please try again.';
+        let serverTotal: string | undefined;
         try {
           const text = await response.text();
           if (text.length > 0 && text.length < 4096) {
             try {
-              const parsed = JSON.parse(text) as { error?: unknown; details?: unknown };
+              const parsed = JSON.parse(text) as {
+                error?: unknown;
+                details?: unknown;
+                total?: unknown;
+              };
               if (typeof parsed?.error === 'string' && parsed.error.length > 0) {
                 serverMessage = parsed.error;
+              }
+              if (typeof parsed?.total === 'string' && parsed.total.length > 0) {
+                serverTotal = parsed.total;
               }
             } catch {
               // Non-JSON body; keep the generic message.
@@ -388,6 +391,16 @@ export const Cart: React.FC<CartProps> = ({
           }
         } catch {
           // Body read failed; keep the generic message.
+        }
+        if (response.status === 409 && serverTotal) {
+          // The price moved under the customer. Refresh the catalog so the
+          // displayed total becomes the authoritative one, and tell them what
+          // they are now agreeing to pay.
+          void refetchCatalog();
+          setErrorMessage(
+            `${serverMessage} The new total is ${formatMoney(Number(serverTotal), currency)}.`,
+          );
+          return;
         }
         setErrorMessage(serverMessage);
         return;
@@ -400,6 +413,7 @@ export const Cart: React.FC<CartProps> = ({
         undefined,
         { signal: controller.signal },
         discountTiers,
+        currency,
       );
       if (result.success) {
         recordSubmission(WINDOW_MS);
@@ -521,12 +535,12 @@ export const Cart: React.FC<CartProps> = ({
                         {item.hasLavenderPieces ? ' · +Lavender' : ''}
                       </p>
                       <p className="text-ink-400 text-sm truncate">
-                        {item.color} · {item.size}
+                        {item.color} · {item.size}g
                       </p>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
                       <span className="font-display font-semibold text-ink-700">
-                        {currency} {item.price * item.quantity}
+                        {formatMoney(item.price * item.quantity, currency)}
                       </span>
                       {onUpdateQuantity ? (
                         <div className="flex items-center gap-1 bg-parchment-100 rounded-full px-1 py-0.5">
@@ -602,16 +616,12 @@ export const Cart: React.FC<CartProps> = ({
               {discountPercentage > 0 && (
                 <div className="flex justify-between text-botanical-600 font-medium">
                   <span>Discount ({discountPercentage}%)</span>
-                  <span>
-                    - {currency} {discountAmount}
-                  </span>
+                  <span>- {formatMoney(discountAmount, currency)}</span>
                 </div>
               )}
               <div className="flex justify-between text-lg font-display font-semibold text-ink-700 pt-2 border-t border-parchment-300">
                 <span>Total</span>
-                <span className="text-terra-500">
-                  {currency} {total}
-                </span>
+                <span className="text-terra-500">{formatMoney(total, currency)}</span>
               </div>
             </div>
             <div className="space-y-2">
@@ -621,7 +631,7 @@ export const Cart: React.FC<CartProps> = ({
                 className="btn-apothecary btn-primary btn-full"
               >
                 <IconShoppingCart className="w-4 h-4" />
-                Checkout — {currency} {total}
+                Checkout — {formatMoney(total, currency)}
               </button>
               <button
                 type="button"

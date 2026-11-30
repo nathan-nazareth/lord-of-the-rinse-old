@@ -26,14 +26,14 @@ function CheckoutContent() {
       onSubmit={async (customer) => {
         submittedRef.current = true;
         setErrorMessage(null);
-        const reference = await handleCheckout(customer);
-        if (reference) {
+        const result = await handleCheckout(customer);
+        if (result.reference) {
           await navigate({
             to: '/confirmation',
-            search: { ref: reference, count: cart.totalQuantity },
+            search: { ref: result.reference, count: cart.totalQuantity },
           });
         } else {
-          setErrorMessage('Failed to place order. Please try again.');
+          setErrorMessage(result.error ?? 'Failed to place order. Please try again.');
           submittedRef.current = false;
         }
       }}

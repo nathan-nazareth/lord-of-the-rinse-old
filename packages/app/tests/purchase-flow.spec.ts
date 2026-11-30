@@ -3,12 +3,47 @@ import { expect, test } from '@playwright/test';
 const REFERENCE = 'LOR-20260101-0001';
 
 // The storefront journey: build a soap, put it in the cart and place the
-// order. The catalog is not needed for the form to work (it falls back to
-// the built-in pricing), so only the checkout call is intercepted.
+// order. The catalog is the source of truth for the price, so it is
+// intercepted here: the form only enables "Add to Cart" when the catalog
+// holds the selected combination.
+const CATALOG = {
+  attributes: {
+    shape: [{ id: 'shape-square', name: 'Square', slug: 'shape-square', type: 'shape', displayOrder: 1 }],
+    scent: [
+      { id: 'scent-lavender', name: 'Lavender', slug: 'scent-lavender', type: 'scent', displayOrder: 1 },
+    ],
+    size: [{ id: 'size-75g', name: '75g', slug: 'size-75g', type: 'size', displayOrder: 1 }],
+    color: [{ id: 'color-white', name: 'White', slug: 'color-white', type: 'color', displayOrder: 1 }],
+  },
+  variants: [
+    {
+      id: 'variant-square-lavender-75g',
+      name: 'Square Lavender 75g',
+      slug: 'square-lavender-75g',
+      unitPrice: '14.50',
+      enabled: true,
+      attributes: [
+        { attributeId: 'shape-square', value: 'Square' },
+        { attributeId: 'scent-lavender', value: 'Lavender' },
+        { attributeId: 'size-75g', value: '75g' },
+        { attributeId: 'color-white', value: 'White' },
+      ],
+    },
+  ],
+  settings: { currency: 'USD', discount_tiers: [{ minItems: 2, percent: 10 }] },
+};
 test('Storefront - Purchase Flow - builds a soap, adds it to the cart and checks out', async ({
   page,
 }) => {
   const checkoutBodies: Array<Record<string, unknown>> = [];
+
+  await page.route('**/api/catalog', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(CATALOG),
+    });
+  });
 
   await page.route('**/api/checkout', async (route) => {
     checkoutBodies.push(route.request().postDataJSON() as Record<string, unknown>);
@@ -63,6 +98,9 @@ test('Storefront - Purchase Flow - builds a soap, adds it to the cart and checks
   const items = body.items as Array<{ quantity: number }>;
   expect(items).toHaveLength(1);
   expect(items[0].quantity).toBe(2);
+  // The total the customer confirmed is sent along, so the server can
+  // refuse the order when the price moved underneath them.
+  expect(body.quotedTotal).toBe('26.10');
 
   // The cart is emptied once the order is placed.
   await page.goto('/cart');

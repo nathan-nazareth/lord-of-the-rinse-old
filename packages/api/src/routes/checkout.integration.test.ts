@@ -13,7 +13,10 @@ import {
   seedVariant,
 } from '../test-utils/test-server';
 
-function postCheckout(items: Array<{ variantId: string; quantity: number }>) {
+function postCheckout(
+  items: Array<{ variantId: string; quantity: number }>,
+  quotedTotal?: string,
+) {
   return app.request('/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -26,8 +29,30 @@ function postCheckout(items: Array<{ variantId: string; quantity: number }>) {
       })),
       customerName: 'Test Customer',
       customerEmail: 'test@example.com',
+      ...(quotedTotal !== undefined ? { quotedTotal } : {}),
     }),
   });
+}
+
+/**
+ * Quote a total the way the storefront does: read the tiers the catalog
+ * publishes, then apply the highest tier the cart qualifies for.
+ */
+async function quoteFromCatalog(quantity: number, unitPriceCents: number): Promise<string> {
+  const response = await app.request('/api/catalog');
+  expect(response.status).toBe(200);
+  const body = (await response.json()) as {
+    settings: { discount_tiers?: Array<{ minItems: number; percent: number }> };
+  };
+
+  const tiers = body.settings.discount_tiers ?? [];
+  const tier = [...tiers]
+    .sort((a, b) => b.minItems - a.minItems)
+    .find((candidate) => quantity >= candidate.minItems);
+
+  const subtotalCents = quantity * unitPriceCents;
+  const discountCents = Math.round((subtotalCents * (tier?.percent ?? 0)) / 100);
+  return ((subtotalCents - discountCents) / 100).toFixed(2);
 }
 
 describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
@@ -57,8 +82,8 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
     `;
     expect(order.status).toBe('new');
     expect(order.customer_name).toBe('Test Customer');
-    // 2 × 12.50 = 25.00, no discount tiers configured.
-    expect(order.total).toBe('25.00');
+    // 2 × 12.50 = 25.00, minus the platform default 10% tier for 2 items.
+    expect(order.total).toBe('22.50');
 
     const [line] = await client`
       select quantity, unit_price, allocated_from_stock, quantity_to_produce
@@ -169,6 +194,68 @@ describe.skipIf(!reachable)('POST /api/checkout (integration)', () => {
     const [order] = await client`select total from orders limit 1`;
     // 3 × 10.00 = 30.00, 10% off = 27.00.
     expect(order.total).toBe('27.00');
+  });
+
+  it('charges exactly what the catalog quotes, with the platform default tiers', async () => {
+    const variant = await seedVariant({ unitPrice: '12.50', stock: 5 });
+
+    const expected = await quoteFromCatalog(3, 1250);
+    expect(expected).toBe('33.75');
+
+    const response = await postCheckout([{ variantId: variant.id, quantity: 3 }]);
+    expect(response.status).toBe(201);
+
+    const [order] = await client`select total from orders limit 1`;
+    expect(order.total).toBe(expected);
+  });
+
+  it('charges exactly what the catalog quotes, with admin-configured tiers', async () => {
+    const variant = await seedVariant({ unitPrice: '12.50', stock: 5 });
+    await client`
+      insert into commerce_settings (key, value)
+      values ('discount_tiers', ${JSON.stringify([{ minItems: 3, percent: 20 }])})
+    `;
+
+    const expected = await quoteFromCatalog(3, 1250);
+    expect(expected).toBe('30.00');
+
+    const response = await postCheckout([{ variantId: variant.id, quantity: 3 }]);
+    expect(response.status).toBe(201);
+
+    const [order] = await client`select total from orders limit 1`;
+    expect(order.total).toBe(expected);
+  });
+
+  it('rejects checkout with 409 when the quoted total no longer matches, creating no order', async () => {
+    const variant = await seedVariant({ unitPrice: '12.50', stock: 5 });
+
+    // A storefront that quoted the full subtotal (stale catalog cache, or a
+    // price edit between its quote and this checkout) must never be charged
+    // the server's recomputed total silently.
+    const response = await postCheckout([{ variantId: variant.id, quantity: 2 }], '25.00');
+    expect(response.status).toBe(409);
+    const body = (await response.json()) as { error: string; total: string };
+    expect(body.total).toBe('22.50');
+    expect(body.error).toContain('price has changed');
+
+    const [count] = await client`select count(*)::int as n from orders`;
+    expect(count.n).toBe(0);
+    const [movements] = await client`
+      select count(*)::int as n from stock_movements where type = 'allocation'
+    `;
+    expect(movements.n).toBe(0);
+  });
+
+  it('accepts checkout when the quoted total matches the charged total', async () => {
+    const variant = await seedVariant({ unitPrice: '12.50', stock: 5 });
+
+    const quoted = await quoteFromCatalog(2, 1250);
+    expect(quoted).toBe('22.50');
+
+    const response = await postCheckout([{ variantId: variant.id, quantity: 2 }], quoted);
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { reference: string };
+    expect(body.reference).toMatch(/^LOR-\d{8}-\d{4}$/);
   });
 
   it('records a pending notification attempt for every order', async () => {

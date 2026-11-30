@@ -7,17 +7,27 @@ const CATALOG_TIMEOUT_MS = 10_000;
 
 async function fetchCatalog(): Promise<CatalogResponse> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), CATALOG_TIMEOUT_MS);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, CATALOG_TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`${API_BASE}/api/catalog`, { signal: controller.signal });
   } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      if (!timedOut) {
+        // The request was cancelled (React Query aborts in-flight requests
+        // when the component remounts). That is not a failure — reporting it
+        // as one filled the console with errors on every page load.
+        throw new DOMException('Catalog request cancelled', 'AbortError');
+      }
+      throw new Error('Catalog request timed out');
+    }
     // network failure, DNS, CORS, timeout, etc. — never let this become
     // an unhandled promise rejection inside react-query.
     console.error('[useCatalog] catalog request failed', err);
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error('Catalog request timed out');
-    }
     throw new Error('Unable to reach the catalog service');
   } finally {
     clearTimeout(timeoutId);

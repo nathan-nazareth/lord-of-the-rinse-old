@@ -15,8 +15,17 @@ import { useFormStore } from '../../stores/useFormStore';
 import type { CartItem } from '../../types/cart';
 import type { DiscountTier } from '../../types/catalog';
 import type { Customer } from '../../types/webhook';
+import { formatMoney } from '../../utils/currency';
+import { calculateDiscount } from '../../utils/pricing';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+export interface CheckoutResult {
+  /** The order reference when the order was placed. */
+  reference?: string;
+  /** Why the order was not placed, in words the customer can act on. */
+  error?: string;
+}
 
 interface HomeContextValue {
   cart: { items: CartItem[]; totalQuantity: number };
@@ -31,7 +40,7 @@ interface HomeContextValue {
     hasLavenderPieces: boolean,
     variantId?: string,
   ) => void;
-  handleCheckout: (customer: Customer) => Promise<string | undefined>;
+  handleCheckout: (customer: Customer) => Promise<CheckoutResult>;
   handleDismissOrdered: () => void;
   isSubmitting: boolean;
   justOrdered: boolean;
@@ -67,8 +76,9 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   // Read the catalog's discount tiers once per render so the Web3Forms
   // fallback email matches the totals the customer saw on the cart page
   // (admin-configured tiers, not the hardcoded defaults).
-  const { data: catalog } = useCatalog();
+  const { data: catalog, refetch: refetchCatalog } = useCatalog();
   const discountTiers: DiscountTier[] | undefined = catalog?.settings?.discount_tiers;
+  const currency = catalog?.settings?.currency;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationItemCount, setConfirmationItemCount] = useState(0);
   const [lastOrderReference, setLastOrderReference] = useState('');
@@ -147,7 +157,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const handleCheckout = useCallback(
-    async (customer: Customer): Promise<string | undefined> => {
+    async (customer: Customer): Promise<CheckoutResult> => {
       // Cancel any previous in-flight request before starting a new one.
       inFlightController.current?.abort();
       const controller = new AbortController();
@@ -163,7 +173,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
         }
         setIsSubmitting(false);
       };
-      const finalizeSuccess = (ref: string) => {
+      const finalizeSuccess = (ref: string): CheckoutResult => {
         setConfirmationItemCount(totalQuantity);
         setLastOrderReference(ref);
         setJustOrdered(true);
@@ -171,12 +181,12 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
         clearFormState();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         releaseController();
-        return ref;
+        return { reference: ref };
       };
 
-      const fail = () => {
+      const fail = (error?: string): CheckoutResult => {
         releaseController();
-        return undefined;
+        return { error };
       };
 
       try {
@@ -187,6 +197,10 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
           unitPrice: item.price.toFixed(2),
         }));
 
+        const rawSubtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        const subtotal = Number.isFinite(rawSubtotal) ? rawSubtotal : 0;
+        const { total } = calculateDiscount(subtotal, totalQuantity, discountTiers);
+
         const response = await fetch(`${API_BASE}/api/checkout`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -194,6 +208,11 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
             customerName: customer.name,
             customerEmail: customer.email,
             customerPhone: customer.phone,
+            // The server compares this against its own total and refuses the
+            // order (409) when they differ, so a price edit between the
+            // customer's catalog load and this checkout is never charged
+            // silently.
+            quotedTotal: total.toFixed(2),
             items: checkoutItems,
           }),
           signal: controller.signal,
@@ -218,6 +237,25 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
           console.error(
             `[Checkout] API client error ${response.status}, not falling back to Web3Forms`,
           );
+          if (response.status === 409) {
+            // The server's total differs from the one the customer confirmed:
+            // an admin changed prices or discount tiers in between. Refresh
+            // the catalog so the page shows the new total, then let the
+            // customer confirm it.
+            const body = (await response.json().catch(() => ({}))) as {
+              error?: string;
+              total?: string;
+            };
+            void refetchCatalog();
+            const newTotal =
+              typeof body.total === 'string' ? formatMoney(Number(body.total), currency) : null;
+            return fail(
+              newTotal
+                ? `${body.error ?? 'The price has changed.'} The new total is ${newTotal}.`
+                : (body.error ??
+                    'The price has changed. Please review the new total and try again.'),
+            );
+          }
           return fail();
         }
 
@@ -237,6 +275,7 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
           undefined,
           { signal: controller.signal },
           discountTiers,
+          currency,
         );
         if (result.success) {
           const ref = `LTR-${result.orderId.slice(0, 8).toUpperCase()}`;
@@ -253,9 +292,9 @@ export function HomeProvider({ children }: { children: React.ReactNode }) {
       // release logic split across two paths (easy to break in a
       // refactor). One call site keeps the invariant in one place.
       releaseController();
-      return undefined;
+      return { error: 'Failed to place order. Please try again.' };
     },
-    [clearCart, clearFormState, discountTiers],
+    [clearCart, clearFormState, discountTiers, currency, refetchCatalog],
   );
 
   const handleDismissOrdered = useCallback(() => {

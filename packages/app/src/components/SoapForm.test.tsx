@@ -58,7 +58,7 @@ const MOCK_CATALOG = {
       ],
     },
   ],
-  settings: { shop_open: 'true', currency: 'INR', discount_tiers: '[{"minItems":2,"percent":10}]' },
+  settings: { shop_open: true, currency: 'INR', discount_tiers: [{ minItems: 2, percent: 10 }] },
 };
 
 describe('SoapForm component', () => {
@@ -226,24 +226,21 @@ describe('SoapForm component', () => {
       expect(state.scent).toBeNull();
       expect(state.quantity).toBe('');
     });
+    // The catalogue is the source of truth: the line carries the SKU the
+    // catalogue resolved and the price that SKU is sold for.
     expect(mockAddToCart).toHaveBeenCalledWith(
       'Square',
       'Lavender',
-      50,
+      110,
       'White',
       '2',
       '50',
       false,
-      undefined, // matchedVariantId — catalog isn't loaded in this test, so it's undefined
+      'variant-1',
     );
   });
 
-  it('disables Add to Cart when the catalog has no matching variant AND the formula price is zero (regression for C1: silent ₹0 cart lines)', () => {
-    // With g = ₹, a 50g soap prices at ₹50, so the button is enabled.
-    // A true ₹0 scenario is covered at the store level (useCartStore
-    // clamps `price` to 0 if non-finite). Here we lock in the
-    // button-enabled path so the regression stays visible: the button
-    // must be enabled when an effective price exists.
+  it('enables Add to Cart when the catalogue resolves the selection to a SKU', () => {
     useFormStore.getState().setField('shape', 'Square');
     useFormStore.getState().setField('scent', 'Lavender');
     useFormStore.getState().setField('color', 'White');
@@ -262,5 +259,39 @@ describe('SoapForm component', () => {
 
     const addToCartButton = screen.getByRole('button', { name: /add to cart/i });
     expect(addToCartButton.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('disables Add to Cart when the catalogue has no matching variant', () => {
+    // The checkout handler prices the line from the database, so a line
+    // without a SKU is rejected at the last step. The form has to say so
+    // instead of taking an order that can never be placed.
+    vi.mocked(useCatalog).mockReturnValue({
+      data: {
+        ...MOCK_CATALOG,
+        variants: MOCK_CATALOG.variants.filter((v) => v.id !== 'variant-1'),
+      },
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useCatalog>);
+
+    useFormStore.getState().setField('shape', 'Square');
+    useFormStore.getState().setField('scent', 'Lavender');
+    useFormStore.getState().setField('color', 'White');
+    useFormStore.getState().setField('size', 50);
+    useFormStore.getState().setField('quantity', '1');
+    useFormStore.getState().setCurrentStep('quantity');
+
+    render(
+      <SoapForm
+        cart={{ items: [], totalQuantity: 0 }}
+        onAddToCart={() => {}}
+        onGoToCart={() => {}}
+        onGoToCheckout={() => {}}
+      />,
+    );
+
+    const addToCartButton = screen.getByRole('button', { name: /add to cart/i });
+    expect(addToCartButton.hasAttribute('disabled')).toBe(true);
+    expect(screen.getAllByText(/isn't in the catalogue yet/i).length).toBeGreaterThan(0);
   });
 });

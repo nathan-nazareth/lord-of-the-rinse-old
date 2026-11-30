@@ -8,18 +8,8 @@ import {
 import type React from 'react';
 import { useCatalog } from '../hooks/useCatalog';
 import type { CartItem } from '../types/cart';
+import { formatMoney } from '../utils/currency';
 import { calculateDiscount } from '../utils/pricing';
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  EUR: '€',
-  GBP: '£',
-  INR: '₹',
-};
-
-function resolveCurrencySymbol(isoCode: string | null | undefined): string {
-  if (!isoCode) return '₹';
-  return CURRENCY_SYMBOLS[isoCode.toUpperCase()] ?? `${isoCode} `;
-}
 
 const CartPage: React.FC<{
   cart: { items: CartItem[]; totalQuantity: number };
@@ -45,7 +35,7 @@ const CartPage: React.FC<{
   onDismissOrdered,
 }) => {
   const { data: catalog } = useCatalog();
-  const currency = resolveCurrencySymbol(catalog?.settings?.currency);
+  const currency = catalog?.settings?.currency;
   const discountTiers = catalog?.settings?.discount_tiers;
   const subtotal = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const safesubtotal = Number.isFinite(subtotal) ? subtotal : 0;
@@ -176,7 +166,7 @@ const CartPage: React.FC<{
               <div className="text-center py-14">
                 <IconShoppingCart className="w-16 h-16 text-parchment-400 mx-auto mb-5" />
                 <p className="text-xl text-ink-500 font-display mb-2">Nothing here yet</p>
-                <p className="text-ink-300 text-sm mb-8">Start crafting your soaps above</p>
+                <p className="text-ink-300 text-sm mb-8">Start crafting your soaps</p>
                 <button type="button" onClick={onBackToForm} className="btn-apothecary btn-primary">
                   Start Ordering
                 </button>
@@ -192,12 +182,12 @@ const CartPage: React.FC<{
                           {item.hasLavenderPieces ? ' · +Lavender' : ''}
                         </p>
                         <p className="text-ink-400 text-sm">
-                          {item.color} · {item.size}
+                          {item.color} · {item.size}g
                         </p>
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <span className="font-display font-semibold text-terra-500">
-                          {currency} {(item.price * item.quantity).toFixed(2)}
+                          {formatMoney(item.price * item.quantity, currency)}
                         </span>
                         {onUpdateQuantity ? (
                           <div className="flex items-center gap-1 bg-parchment-100 rounded-full px-1 py-0.5">
@@ -250,8 +240,8 @@ const CartPage: React.FC<{
                       <IconSparkles className="w-5 h-5" />
                     </div>
                     <p className="text-botanical-600 text-sm text-center mt-1">
-                      {discountPercentage}% off on {cart.totalQuantity} soaps — you save {currency}{' '}
-                      {(discountAmount || 0).toFixed(2)}
+                      {discountPercentage}% off on {cart.totalQuantity} soaps — you save{' '}
+                      {formatMoney(discountAmount, currency)}
                     </p>
                   </div>
                 )}
@@ -259,9 +249,7 @@ const CartPage: React.FC<{
                 <div className="border-t border-parchment-300 pt-4 mb-6 space-y-2">
                   <div className="flex justify-between text-ink-500 text-sm">
                     <span>Subtotal</span>
-                    <span>
-                      {currency} {safesubtotal.toFixed(2)}
-                    </span>
+                    <span>{formatMoney(safesubtotal, currency)}</span>
                   </div>
                   {discountPercentage > 0 && (
                     <div className="flex justify-between text-botanical-600 font-medium text-sm">
@@ -269,16 +257,12 @@ const CartPage: React.FC<{
                         <IconSparkles className="w-3.5 h-3.5" />
                         Discount ({discountPercentage}%)
                       </span>
-                      <span>
-                        - {currency} {(discountAmount || 0).toFixed(2)}
-                      </span>
+                      <span>- {formatMoney(discountAmount || 0, currency)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-xl font-display font-semibold text-ink-700 pt-3 border-t border-parchment-300">
                     <span>Total</span>
-                    <span className="text-terra-500">
-                      {currency} {(total || 0).toFixed(2)}
-                    </span>
+                    <span className="text-terra-500">{formatMoney(total || 0, currency)}</span>
                   </div>
                 </div>
 
@@ -288,7 +272,7 @@ const CartPage: React.FC<{
                     onClick={onCheckout}
                     className="btn-apothecary btn-primary btn-full text-base py-4"
                   >
-                    Checkout — {currency} {(total || 0).toFixed(2)}
+                    Checkout — {formatMoney(total || 0, currency)}
                   </button>
                   <button
                     type="button"

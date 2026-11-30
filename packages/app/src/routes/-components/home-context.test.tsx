@@ -31,6 +31,7 @@ describe('HomeProvider cart store wiring', () => {
       data: { settings: {} } as unknown as ReturnType<typeof useCatalog>['data'],
       isLoading: false,
       error: null,
+      refetch: vi.fn(),
     } as unknown as ReturnType<typeof useCatalog>);
   });
 
@@ -137,6 +138,42 @@ describe('HomeProvider cart store wiring', () => {
     expect(result.current.justOrdered).toBe(true);
     expect(result.current.confirmationItemCount).toBe(2);
     expect(result.current.lastOrderReference).toBe('LOR-20260523-0001');
+  });
+
+  it('reports the new total when the server rejects a stale quoted total', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: () =>
+          Promise.resolve({
+            error: 'The price has changed. Please review the new total and place your order again.',
+            total: '22.50',
+          }),
+      }),
+    );
+
+    const { result } = renderHook(() => useHomeContext(), { wrapper });
+
+    act(() => {
+      result.current.handleAddToCart('square', 'lavender', 12.99, 'blue', '2', '75g', false);
+    });
+
+    let outcome: Awaited<ReturnType<typeof result.current.handleCheckout>> | undefined;
+    await act(async () => {
+      outcome = await result.current.handleCheckout({
+        name: 'Test',
+        email: 'test@test.com',
+        phone: '123',
+      });
+    });
+
+    expect(outcome?.reference).toBeUndefined();
+    expect(outcome?.error).toContain('22.50');
+    // No order was placed, so the cart is untouched.
+    expect(result.current.cart.items).toHaveLength(1);
+    expect(result.current.justOrdered).toBe(false);
   });
 
   it('detects legacy cart and sets legacyCartCleared flag', () => {

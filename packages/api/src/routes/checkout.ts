@@ -7,10 +7,11 @@ import {
   soapVariants,
   stockMovements,
 } from '@lotr/db/schema';
-import { checkoutRequestSchema, discountTiersSchema } from '@lotr/shared';
+import { checkoutRequestSchema } from '@lotr/shared';
 import { desc, eq, inArray, like, sql as drizzleSql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { type DiscountTier, resolveDiscountTiers } from '../lib/discount-tiers';
 import { dispatchNotification } from '../lib/notifications';
 import { rateLimit } from '../middleware/rate-limit';
 
@@ -19,11 +20,6 @@ const checkoutRoutes = new Hono();
 checkoutRoutes.use('/*', rateLimit({ windowMs: 60_000, max: 10 }));
 
 type TxClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-interface DiscountTier {
-  minItems: number;
-  percent: number;
-}
 
 function applyDiscountTiers(subtotalCents: number, totalQuantity: number, tiers: DiscountTier[]) {
   const sorted = [...tiers].sort((a, b) => b.minItems - a.minItems);
@@ -147,7 +143,7 @@ checkoutRoutes.post('/', async (c) => {
     return c.json({ error: 'Validation failed', details: parsed.error.flatten() }, 400);
   }
 
-  const { items, customerName, customerEmail, customerPhone } = parsed.data;
+  const { items, customerName, customerEmail, customerPhone, quotedTotal } = parsed.data;
 
   if (customerName.trim().length === 0) {
     return c.json({ error: 'Invalid customer name' }, 400);
@@ -224,28 +220,12 @@ checkoutRoutes.post('/', async (c) => {
         .from(commerceSettings)
         .where(eq(commerceSettings.key, 'discount_tiers'))
         .limit(1);
-      let discountTiers: DiscountTier[] = [];
-      if (discountRow?.value) {
-        try {
-          const parsed: unknown = JSON.parse(discountRow.value);
-          // Validate each tier with Zod so a hand-crafted admin setting
-          // (e.g. `{minItems: -1, percent: 9999}`) can't drive the
-          // order total negative. Anything that fails validation is
-          // silently dropped to "no discount" — a misconfigured setting
-          // should not be able to break checkouts.
-          const validated = discountTiersSchema.safeParse(parsed);
-          if (validated.success) {
-            discountTiers = validated.data;
-          } else {
-            console.warn(
-              '[checkout] discount_tiers setting is malformed; ignoring',
-              validated.error.flatten(),
-            );
-          }
-        } catch {
-          // Malformed JSON — treat as no discount.
-        }
-      }
+      // The server owns the discount policy: the catalog publishes the same
+      // resolved list, so the quoted total and the charged total agree.
+      // Unusable configuration falls back to the platform default, and the
+      // Zod schema keeps a hand-crafted setting (e.g. `{minItems: -1,
+      // percent: 9999}`) from driving the order total negative.
+      const discountTiers: DiscountTier[] = resolveDiscountTiers(discountRow?.value);
       const { totalCents } = applyDiscountTiers(subtotalCents, totalQuantity, discountTiers);
       // Defence in depth: if a future regression in `applyDiscountTiers`
       // (or a malformed tier in the DB that the Zod schema doesn't
@@ -255,6 +235,16 @@ checkoutRoutes.post('/', async (c) => {
         return { error: ['Computed order total is invalid'] } as const;
       }
       const total = (totalCents / 100).toFixed(2);
+
+      // Price-drift guard: the storefront quotes from the published
+      // catalog, which is cached client-side. If pricing (variant prices
+      // or the discount tiers an admin edits) changed between the
+      // customer's catalog load and this checkout, refuse to charge a
+      // total the customer never confirmed. Nothing has been written yet,
+      // so returning here leaves the transaction empty.
+      if (quotedTotal !== undefined && quotedTotal !== total) {
+        return { priceChanged: total } as const;
+      }
 
       const reference = await generateOrderReferenceTx(tx);
 
@@ -328,6 +318,16 @@ checkoutRoutes.post('/', async (c) => {
 
     if ('error' in result) {
       return c.json({ error: 'Invalid items in cart', details: result.error }, 400);
+    }
+
+    if ('priceChanged' in result) {
+      return c.json(
+        {
+          error: 'The price has changed. Please review the new total and place your order again.',
+          total: result.priceChanged,
+        },
+        409,
+      );
     }
 
     dispatchNotification(result.order.id).catch((err) => {

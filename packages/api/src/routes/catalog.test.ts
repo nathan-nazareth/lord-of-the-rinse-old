@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_DISCOUNT_TIERS } from '../lib/discount-tiers';
 
 const { mocks } = vi.hoisted(() => {
   const chain = () => {
@@ -186,7 +187,9 @@ describe('GET /api/catalog', () => {
     const body = await res.json();
     expect(body.attributes).toEqual({});
     expect(body.variants).toEqual([]);
-    expect(body.settings).toEqual({});
+    // The catalog always publishes the effective tiers so the storefront
+    // quotes exactly what checkout charges.
+    expect(body.settings).toEqual({ discount_tiers: DEFAULT_DISCOUNT_TIERS });
   });
 
   it('is accessible without authentication', async () => {

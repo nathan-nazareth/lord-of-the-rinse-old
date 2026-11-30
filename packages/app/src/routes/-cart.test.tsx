@@ -39,7 +39,7 @@ const MOCK_CATALOG = {
       ],
     },
   ],
-  settings: { shop_open: 'true', currency: 'INR', discount_tiers: '[]' },
+  settings: { shop_open: true, currency: 'INR', discount_tiers: [] },
 };
 
 function createTestRouter(initialEntries: string[] = ['/cart']) {
@@ -123,7 +123,7 @@ describe('cart route', () => {
       price: 150,
       color: 'Purple',
       quantity: 2,
-      size: '100g',
+      size: '100',
       hasLavenderPieces: false,
       addedAt: new Date().toISOString(),
     };

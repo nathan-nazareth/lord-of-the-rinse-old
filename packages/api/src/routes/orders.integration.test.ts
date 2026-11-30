@@ -121,7 +121,8 @@ describe.skipIf(!reachable)('admin order routes (integration)', () => {
       lines: Array<{ quantity: number; allocatedFromStock: number }>;
     };
     expect(body.order.reference).toBe(order.reference);
-    expect(body.order.total).toBe('37.50');
+    // 3 × 12.50 = 37.50, minus the platform default 10% tier for 3 items.
+    expect(body.order.total).toBe('33.75');
     expect(body.lines).toHaveLength(1);
     expect(body.lines[0].quantity).toBe(3);
     expect(body.lines[0].allocatedFromStock).toBe(3);

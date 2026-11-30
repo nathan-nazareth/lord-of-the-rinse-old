@@ -29,6 +29,15 @@ function computeTotalQuantity(items: CartItem[]): number {
   }, 0);
 }
 
+// The size is stored in grams without the unit ("75") and the UI appends
+// the "g". Carts written by older builds carried the unit ("75g"), so strip
+// it on the way in — otherwise the size renders as "75gg".
+function normalizeSize(raw: unknown): string {
+  if (typeof raw !== 'string') return '100';
+  const cleaned = raw.trim().replace(/g$/i, '');
+  return cleaned.length > 0 ? cleaned : '100';
+}
+
 function safeUuid(): string {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -55,7 +64,7 @@ export const useCartStore = create<CartState>()(
       addItem: (shape, scent, price, color, quantity, size, hasLavenderPieces, variantId) => {
         const q = parseInt(quantity, 10);
         const cleanPrice = Number.isFinite(price) && price >= 0 ? price : 0;
-        const cleanSize = typeof size === 'string' && size.length > 0 ? size : '100';
+        const cleanSize = normalizeSize(size);
         const cleanQty = Number.isFinite(q) && q > 0 ? q : 1;
         // Prefer the real catalog UUID when one is supplied. The server's checkout
         // schema validates `variantId` as a UUID, so we MUST not fall back to the
@@ -201,7 +210,7 @@ export const useCartStore = create<CartState>()(
                   price: Number.isFinite(p) && p >= 0 ? p : 0,
                   color: typeof raw.color === 'string' ? raw.color : 'Unknown',
                   quantity: Number.isFinite(q) && q > 0 ? q : 1,
-                  size: typeof raw.size === 'string' && raw.size.length > 0 ? raw.size : '100',
+                  size: normalizeSize(raw.size),
                   hasLavenderPieces:
                     typeof raw.hasLavenderPieces === 'boolean' ? raw.hasLavenderPieces : false,
                   addedAt: typeof raw.addedAt === 'string' ? raw.addedAt : new Date().toISOString(),

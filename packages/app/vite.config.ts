@@ -13,8 +13,10 @@ export default defineConfig(() => {
       port: 3000,
       host: '0.0.0.0',
       proxy: {
+        // The API port is configurable so a dev machine can run the API
+        // somewhere other than 3001 (another app may already own it).
         '/api': {
-          target: 'http://localhost:3001',
+          target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3001',
           changeOrigin: true,
         },
       },

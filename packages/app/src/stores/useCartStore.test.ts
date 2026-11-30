@@ -230,6 +230,38 @@ describe('useCartStore', () => {
     expect(state.totalQuantity).toBe(3);
   });
 
+  it('strips the gram unit from the stored size on re-hydrate', async () => {
+    // The size is stored in grams without the unit and the UI appends "g".
+    // Carts written by older builds carried the unit, which rendered as
+    // "50gg" in the cart and the checkout summary.
+    const persistedData = {
+      state: {
+        items: [
+          {
+            id: 'test-1',
+            variantId: '550e8400-e29b-41d4-a716-446655440000',
+            shape: 'circle',
+            scent: 'citrus',
+            price: 9.99,
+            color: 'yellow',
+            quantity: 3,
+            size: '50g',
+            hasLavenderPieces: false,
+            addedAt: '2024-01-01T00:00:00.000Z',
+          },
+        ],
+        totalQuantity: 3,
+      },
+      version: 2,
+    };
+    mockStorage.setItem('organic-soap-cart', JSON.stringify(persistedData));
+
+    useCartStore.persist.rehydrate();
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(useCartStore.getState().items[0].size).toBe('50');
+  });
+
   it('replaces non-UUID variantId on re-hydrate with a generated UUID', async () => {
     const persistedData = {
       state: {

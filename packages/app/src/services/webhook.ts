@@ -7,6 +7,7 @@ import {
   logWeb3FormsSuccess,
 } from '../utils/errorLogging';
 import { calculateDiscount } from '../utils/pricing';
+import { formatMoney, resolveCurrencySymbol } from '../utils/currency';
 
 const WEBHOOK_PROXY_PATH = '/api/webhook-submit';
 const TIMEOUT_MS = 10000;
@@ -73,6 +74,7 @@ export async function submitCartToWebhook(
   onLog?: (log: WebhookLogEntry) => void,
   options: { signal?: AbortSignal } = {},
   discountTiers?: DiscountTier[],
+  currency?: string,
 ): Promise<{ success: boolean; orderId: string }> {
   const orderId = generateOrderId();
 
@@ -87,7 +89,7 @@ export async function submitCartToWebhook(
   const orderItemsFormatted = items
     .map(
       (item, index) =>
-        `${index + 1}. ${item.shape || 'N/A'} | ${item.scent}${item.hasLavenderPieces ? ' (+lavender pieces)' : ''} | Size: ${item.size} | Color: ${item.color} | Qty: ${item.quantity} | ₹${item.price * item.quantity}`,
+        `${index + 1}. ${item.shape || 'N/A'} | ${item.scent}${item.hasLavenderPieces ? ' (+lavender pieces)' : ''} | Size: ${item.size}g | Color: ${item.color} | Qty: ${item.quantity} | ${formatMoney(item.price * item.quantity, currency)}`,
     )
     .join('\n');
 
@@ -107,6 +109,7 @@ export async function submitCartToWebhook(
   // Format prices as fixed-decimal strings so very large subtotals don't
   // // bleed into scientific notation when they hit the email body.
   const fmtMoney = (n: number): string => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
+  const money = (n: number): string => `${resolveCurrencySymbol(currency)}${fmtMoney(n)}`;
 
   const web3FormsPayload: Record<string, string | number | undefined> = {
     Name: safeName,
@@ -115,9 +118,9 @@ export async function submitCartToWebhook(
     'Soap Shape': sanitize(allShapes, 500),
     'Order Details': sanitize(orderItemsFormatted, 4000),
     'Total items': totalQuantity,
-    Subtotal: `₹${fmtMoney(subtotal)}`,
-    Discount: `${discountPercentage}% (₹${fmtMoney(discountAmount)})`,
-    'Final Total': `₹${fmtMoney(finalTotal)}`,
+    Subtotal: money(subtotal),
+    Discount: `${discountPercentage}% (${money(discountAmount)})`,
+    'Final Total': money(finalTotal),
     order_id: orderId,
     submission_timestamp: new Date().toISOString(),
     from_name: safeName,

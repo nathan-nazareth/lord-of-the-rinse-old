@@ -5,18 +5,8 @@ import { useCatalog } from '../hooks/useCatalog';
 import type { CartItem } from '../types/cart';
 import type { Customer } from '../types/webhook';
 import { calculateDiscount } from '../utils/pricing';
+import { formatMoney } from '../utils/currency';
 import { validateEmail, validateName, validatePhone } from '../utils/validators';
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  EUR: '€',
-  GBP: '£',
-  INR: '₹',
-};
-
-function resolveCurrencySymbol(isoCode: string | null | undefined): string {
-  if (!isoCode) return '₹';
-  return CURRENCY_SYMBOLS[isoCode.toUpperCase()] ?? `${isoCode} `;
-}
 
 const CheckoutPage: React.FC<{
   cart: { items: CartItem[]; totalQuantity: number };
@@ -29,7 +19,7 @@ const CheckoutPage: React.FC<{
   const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
   const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
   const { data: catalog } = useCatalog();
-  const currency = resolveCurrencySymbol(catalog?.settings?.currency);
+  const currency = catalog?.settings?.currency;
 
   const discountTiers = catalog?.settings?.discount_tiers;
   const rawSubtotal = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -85,15 +75,13 @@ const CheckoutPage: React.FC<{
                     </p>
                   </div>
                   <span className="font-display font-semibold text-ink-700">
-                    {currency} {(item.price * item.quantity).toFixed(2)}
+                    {formatMoney(item.price * item.quantity, currency)}
                   </span>
                 </div>
               ))}
               <div className="border-t border-parchment-300 pt-2 flex justify-between text-sm text-ink-500">
                 <span>Subtotal</span>
-                <span className="font-medium">
-                  {currency} {subtotal.toFixed(2)}
-                </span>
+                <span className="font-medium">{formatMoney(subtotal, currency)}</span>
               </div>
               {discountPercentage > 0 && (
                 <div className="flex justify-between text-botanical-600 font-medium text-sm">
@@ -101,16 +89,12 @@ const CheckoutPage: React.FC<{
                     <IconSparkles className="w-3.5 h-3.5" />
                     Discount ({discountPercentage}%)
                   </span>
-                  <span>
-                    - {currency} {discountAmount}
-                  </span>
+                  <span>- {formatMoney(discountAmount, currency)}</span>
                 </div>
               )}
               <div className="flex justify-between text-lg font-display font-semibold text-ink-700 border-t border-parchment-300 pt-2">
                 <span>Total</span>
-                <span className="text-terra-500">
-                  {currency} {total}
-                </span>
+                <span className="text-terra-500">{formatMoney(total, currency)}</span>
               </div>
             </div>
 
@@ -198,9 +182,7 @@ const CheckoutPage: React.FC<{
                     Processing...
                   </>
                 ) : (
-                  <>
-                    Submit Order — {currency} {total}
-                  </>
+                  <>Submit Order — {formatMoney(total, currency)}</>
                 )}
               </button>
             </form>

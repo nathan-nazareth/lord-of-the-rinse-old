@@ -33,10 +33,18 @@ describe('submitCartToWebhook discount logic', () => {
     });
   });
 
+  // The app carries no copy of the platform default tiers: the server
+  // publishes the effective tiers in the catalog and the real callers pass
+  // them in. These tests state the tiers they expect.
+  const TIERS = [
+    { minItems: 4, percent: 15 },
+    { minItems: 2, percent: 10 },
+  ];
+
   async function extractPayload(
     items: CartItem[],
   ): Promise<Record<string, string | number | undefined>> {
-    await submitCartToWebhook(customer, items);
+    await submitCartToWebhook(customer, items, undefined, undefined, {}, TIERS);
     // First call is the Web3Forms submission; a second call to /api/orders may follow on success.
     const call = mockFetch.mock.calls[0];
     expect(call).toBeDefined();

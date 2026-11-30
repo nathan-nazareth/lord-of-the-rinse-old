@@ -3,6 +3,7 @@
 // visibility rules and the settings filter have no coverage against the
 // real schema. Skips automatically when the test database is unreachable.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_DISCOUNT_TIERS } from '../lib/discount-tiers';
 import { app, applyMigrations, client, reachable, resetTables } from '../test-utils/test-server';
 
 async function seedAttribute(
@@ -110,6 +111,30 @@ describe.skipIf(!reachable)('GET /api/catalog (integration)', () => {
     expect(body.settings.currency).toBe('EUR');
     expect(body.settings.discount_tiers).toEqual([]);
     expect(body.settings.admin_secret).toBeUndefined();
+  });
+
+  it('publishes the platform default discount tiers when none are configured', async () => {
+    const response = await app.request('/api/catalog');
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      settings: { discount_tiers?: Array<{ minItems: number; percent: number }> };
+    };
+
+    expect(body.settings.discount_tiers).toEqual(DEFAULT_DISCOUNT_TIERS);
+  });
+
+  it('publishes the configured discount tiers', async () => {
+    await client`
+      insert into commerce_settings (key, value)
+      values ('discount_tiers', ${JSON.stringify([{ minItems: 3, percent: 20 }])})
+    `;
+
+    const response = await app.request('/api/catalog');
+    const body = (await response.json()) as {
+      settings: { discount_tiers?: Array<{ minItems: number; percent: number }> };
+    };
+
+    expect(body.settings.discount_tiers).toEqual([{ minItems: 3, percent: 20 }]);
   });
 
   it('drops settings that are too large to serve publicly', async () => {

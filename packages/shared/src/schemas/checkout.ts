@@ -12,6 +12,13 @@ export const checkoutRequestSchema = z.object({
   customerName: z.string().min(1),
   customerEmail: z.string().email(),
   customerPhone: z.string().optional(),
+  // The total the storefront displayed when the customer confirmed the
+  // order. The server always charges its own DB-derived total; this field
+  // exists only to detect drift — an admin changing variant prices or
+  // discount tiers between the customer's catalog load and checkout — so
+  // the order can be rejected (409) instead of silently charging an
+  // amount the customer never confirmed.
+  quotedTotal: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Invalid price format').optional(),
 });
 
 export const checkoutResponseSchema = z.object({

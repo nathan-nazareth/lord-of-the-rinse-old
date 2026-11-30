@@ -10,20 +10,14 @@ import {
   IconSquare,
 } from '@tabler/icons-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  LAVENDER_PIECES_PRICE,
-  SHAPE_OPTIONS,
-  SOAP_OPTIONS,
-  SoapColor,
-  SoapScent,
-  SoapShape,
-} from '../../types';
-import { useSoapPricing, useVariantPrice } from '../hooks/useSoapPricing';
+import { SHAPE_OPTIONS, SOAP_OPTIONS, SoapColor, SoapScent, SoapShape } from '../../types';
+import { useVariantPrice } from '../hooks/useSoapPricing';
 import { useFormStore } from '../stores/useFormStore';
 import type { FormStep } from '../stores/useFormStore';
 import type { CartItem } from '../types/cart';
 import { useCatalog } from '../hooks/useCatalog';
-import { calculateDiscount } from '../utils/pricing';
+import { calculateDiscount, getNextDiscountTier } from '../utils/pricing';
+import { formatMoney } from '../utils/currency';
 
 type SizeLabel = 'S' | 'M' | 'L';
 
@@ -185,8 +179,14 @@ export const SoapForm: React.FC<SoapFormProps> = ({
   const setVisited = useFormStore((s) => s.setVisited);
   const clear = useFormStore((s) => s.clear);
 
-  const { totalPrice: formulaPrice } = useSoapPricing(scent, size ?? 0, hasLavenderPieces);
-  const { data: catalog } = useCatalog();
+  const {
+    data: catalog,
+    isPending: catalogPending,
+    isError: catalogFailed,
+    refetch: refetchCatalog,
+  } = useCatalog();
+  const discountTiers = catalog?.settings?.discount_tiers;
+  const currency = catalog?.settings?.currency;
 
   const selectedAttributes = useMemo<Record<string, string | null>>(
     () => ({
@@ -194,24 +194,27 @@ export const SoapForm: React.FC<SoapFormProps> = ({
       scent: scent ?? null,
       color: color ?? null,
       size: size != null ? String(size) : null,
+      // The lavender pieces are a separate SKU in the catalogue when the
+      // operator prices them that way; a catalogue without an "addon"
+      // dimension simply ignores this entry.
+      addon: hasLavenderPieces ? 'Lavender Pieces' : null,
     }),
-    [shape, scent, color, size],
+    [shape, scent, color, size, hasLavenderPieces],
   );
   const { unitPrice: catalogPrice, matchedVariant } = useVariantPrice(
     selectedAttributes,
     catalog?.variants ?? [],
     catalog?.attributes ?? {},
   );
-  // Catalog price when a variant matches; otherwise fall back to the
-  // formula so the form remains usable while the catalog is still
-  // loading or for selections that don't map to a real SKU. The
-  // server-side checkout re-validates the price against the DB and
-  // rejects mismatches — this fallback is purely for the user-facing
-  // display total.
-  const totalPrice = matchedVariant && catalogPrice > 0 ? catalogPrice : formulaPrice;
+  // The catalogue is the source of truth for the price. The old fallback
+  // priced a soap by its gram weight while the catalogue was still
+  // loading, which showed a nonsense price and then had the checkout
+  // reject the order with "variant not found".
+  const priceKnown = Boolean(matchedVariant) && catalogPrice > 0;
+  const totalPrice = priceKnown ? catalogPrice : null;
+  const priceLabel = totalPrice !== null ? formatMoney(totalPrice, currency) : '—';
   const matchedVariantId = matchedVariant?.id ?? null;
 
-  const discountTiers = catalog?.settings?.discount_tiers;
   const cartSubtotal = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const { total: cartTotal } = calculateDiscount(cartSubtotal, cart.totalQuantity, discountTiers);
 
@@ -282,15 +285,9 @@ export const SoapForm: React.FC<SoapFormProps> = ({
     setField('quantity', value);
   };
   const isScentStepValid = scent && size !== null;
-  // The effective price mirrors the cart-line price: catalog when
-  // available and matched, otherwise the formula. Refuse to submit
-  // when the effective price would be ₹0 — that's the silent-₹0-line
-  // bug we want to prevent. The form being submittable on a
-  // formula-only fallback (e.g. the catalog hasn't loaded yet, or no
-  // variant matches the current shape/scent/color/size) is intentional
-  // and the server re-validates the price anyway.
-  const effectivePrice = matchedVariant && catalogPrice > 0 ? catalogPrice : formulaPrice;
-  const hasPositivePrice = Number.isFinite(effectivePrice) && effectivePrice > 0;
+  // A soap can only go into the cart when the catalogue knows the SKU:
+  // the checkout handler prices the line from the database, so a line
+  // without a matched variant would be rejected at the last step.
   const isFormValid = Boolean(
     shape &&
       scent &&
@@ -298,7 +295,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
       size !== null &&
       quantity.length > 0 &&
       parseInt(quantity, 10) > 0 &&
-      hasPositivePrice,
+      priceKnown,
   );
   const handleStepNavigate = (step: FormStep) => {
     const stepIdx = STEPS.indexOf(step);
@@ -336,7 +333,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
     onAddToCart(
       shapeVal,
       scentVal,
-      totalPrice,
+      totalPrice ?? 0,
       colorVal,
       quantity,
       String(size),
@@ -429,7 +426,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                 disabled={cart.totalQuantity === 0}
                 className="btn-apothecary btn-primary flex-1 text-sm py-3"
               >
-                ₹ {cartTotal} — Checkout
+                {formatMoney(cartTotal, currency)} — Checkout
               </button>
             </div>
           )}
@@ -606,8 +603,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                             Dried Lavender Pieces
                           </span>
                           <span className="text-ink-400 text-sm">
-                            {' '}
-                            +₹{LAVENDER_PIECES_PRICE} — calming botanicals
+                            Dried botanicals — calming botanicals
                           </span>
                         </span>
                       </span>
@@ -624,9 +620,30 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                       {hasLavenderPieces && ' + Lavender'}
                     </span>
                     <span className="font-display text-xl font-semibold text-terra-500">
-                      ₹ {totalPrice}
+                      {priceLabel}
                     </span>
                   </div>
+
+                  {catalogPending ? (
+                    <p className="text-sm text-ink-400">Loading prices…</p>
+                  ) : catalogFailed ? (
+                    <p className="flex items-center gap-2 text-sm text-red-600">
+                      <span>Prices are unavailable right now.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          refetchCatalog();
+                        }}
+                        className="underline"
+                      >
+                        Retry
+                      </button>
+                    </p>
+                  ) : !priceKnown ? (
+                    <p className="text-sm text-orange-600">
+                      This combination isn&apos;t in the catalogue yet.
+                    </p>
+                  ) : null}
 
                   <button
                     type="button"
@@ -653,7 +670,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                     Choose a color
                   </h2>
                   <p className="text-ink-400 text-sm">
-                    {shape} · {scent} · {size ?? 0}g · ₹ {totalPrice}
+                    {shape} · {scent} · {size ?? 0}g · {priceLabel}
                   </p>
                 </div>
 
@@ -717,7 +734,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                     How many soaps?
                   </h2>
                   <p className="text-ink-400 text-sm">
-                    {shape} · {scent} · {color} · {size ?? 0}g · ₹ {totalPrice} each
+                    {shape} · {scent} · {color} · {size ?? 0}g · {priceLabel} each
                   </p>
                 </div>
 
@@ -758,7 +775,9 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                   parseInt(quantity, 10) > 0 &&
                   (() => {
                     const qty = parseInt(quantity, 10);
-                    const subtotal = totalPrice * qty;
+                    const unitPrice = totalPrice;
+                    if (unitPrice === null) return null;
+                    const subtotal = unitPrice * qty;
                     const totalQty = qty + cart.totalQuantity;
                     const combinedSubtotal = cartSubtotal + subtotal;
                     const { discountPercentage, discountAmount, total } = calculateDiscount(
@@ -766,14 +785,15 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                       totalQty,
                       discountTiers,
                     );
+                    const nextTier = getNextDiscountTier(totalQty, discountTiers);
 
                     return (
                       <div className="bg-parchment-100 rounded-2xl p-5 border border-parchment-300 space-y-3">
                         <div className="flex justify-between text-ink-600">
                           <span className="text-sm">
-                            Subtotal ({qty} soaps × ₹ {totalPrice})
+                            Subtotal ({qty} soaps × {formatMoney(unitPrice, currency)})
                           </span>
-                          <span className="font-medium">₹ {subtotal}</span>
+                          <span className="font-medium">{formatMoney(subtotal, currency)}</span>
                         </div>
                         {discountPercentage > 0 ? (
                           <div className="bg-gradient-to-r from-botanical-100 to-botanical-200 rounded-xl p-4 border border-botanical-300">
@@ -785,40 +805,46 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                               <IconSparkles className="w-4 h-4" />
                             </div>
                             <p className="text-botanical-600 text-sm text-center">
-                              {discountPercentage}% off — you save ₹ {discountAmount}
+                              {discountPercentage}% off — you save{' '}
+                              {formatMoney(discountAmount, currency)}
                             </p>
                             <div className="flex justify-between text-lg font-display font-semibold text-ink-700 pt-3 mt-2 border-t border-botanical-300">
                               <span>Total</span>
-                              <span>₹ {total}</span>
+                              <span>{formatMoney(total, currency)}</span>
                             </div>
-                            {/* Only nudge from 10% → 15%; the 0% → 10%
-                                case is handled by the outer `else`. */}
-                            {discountPercentage < 15 ? (
+                            {/* Nudge toward the next configured tier. The old copy
+                                hardcoded "4 more for 15% off", which lied whenever the
+                                operator configured different tiers. */}
+                            {nextTier ? (
                               <p className="text-orange-600 text-xs text-center mt-2">
-                                Add {4 - totalQty} more for 15% off
+                                Add {nextTier.minItems - totalQty} more for {nextTier.percent}% off
                               </p>
                             ) : null}
                           </div>
                         ) : (
                           <div className="flex justify-between text-orange-600 text-sm">
                             <span>
-                              {(() => {
-                                const tiers = discountTiers ?? [
-                                  { minItems: 2, percent: 10 },
-                                  { minItems: 4, percent: 15 },
-                                ];
-                                const sorted = [...tiers].sort((a, b) => a.minItems - b.minItems);
-                                const nextTier = sorted.find((t) => totalQty < t.minItems);
-                                // Already at the top tier — nothing to nudge toward.
-                                if (!nextTier) return null;
-                                return `Add ${nextTier.minItems - totalQty} more for ${nextTier.percent}% off`;
-                              })()}
+                              {nextTier
+                                ? `Add ${nextTier.minItems - totalQty} more for ${nextTier.percent}% off`
+                                : null}
                             </span>
                           </div>
                         )}
                       </div>
                     );
                   })()}
+
+                {catalogPending ? (
+                  <p className="text-sm text-ink-400 text-center">Loading prices…</p>
+                ) : catalogFailed ? (
+                  <p className="text-sm text-red-600 text-center">
+                    Prices are unavailable right now. Please try again.
+                  </p>
+                ) : !priceKnown ? (
+                  <p className="text-sm text-orange-600 text-center">
+                    This combination isn&apos;t in the catalogue yet.
+                  </p>
+                ) : null}
 
                 <div className="flex gap-3">
                   <button
@@ -834,7 +860,7 @@ export const SoapForm: React.FC<SoapFormProps> = ({
                     onClick={handleAddToCart}
                     disabled={!isFormValid}
                     className={`btn-apothecary btn-primary flex-1 ${!isFormValid ? 'opacity-40 cursor-not-allowed' : ''}`}
-                    title={!hasPositivePrice ? 'Price is not yet known' : undefined}
+                    title={!priceKnown ? 'This soap is not available yet' : undefined}
                   >
                     <IconShoppingCart className="w-4 h-4" />
                     Add to Cart

@@ -8,6 +8,7 @@ import {
 import { attributeTypeSchema, type AttributeType, type CatalogAttribute, type SoapVariant } from '@lotr/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { resolveDiscountTiers } from '../lib/discount-tiers';
 
 const PUBLIC_SETTINGS = new Set(['shop_open', 'currency', 'discount_tiers']);
 
@@ -113,7 +114,14 @@ catalog.get('/', async (c) => {
   // into every public catalog request.
   const MAX_SETTING_VALUE_BYTES = 4096;
   const settings: Record<string, unknown> = {};
+  let rawDiscountTiers: string | undefined;
   for (const row of settingsRows) {
+    if (row.key === 'discount_tiers') {
+      // Resolved separately below so the published tiers are always the
+      // ones checkout will charge.
+      rawDiscountTiers = row.value;
+      continue;
+    }
     if (row.value.length > MAX_SETTING_VALUE_BYTES) {
       console.warn(
         '[catalog] dropping oversize setting',
@@ -128,6 +136,10 @@ catalog.get('/', async (c) => {
       settings[row.key] = row.value;
     }
   }
+
+  // Publish the effective discount tiers. The server owns this policy, so
+  // the storefront quotes exactly what checkout charges.
+  settings.discount_tiers = resolveDiscountTiers(rawDiscountTiers);
 
   return c.json({
     attributes: grouped,
