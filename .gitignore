@@ -53,3 +53,6 @@ coverage
 
 # Local scratch
 .shots/
+
+# Generated local admin SQLite database (recreate with `db admin:push`)
+packages/api/data/
