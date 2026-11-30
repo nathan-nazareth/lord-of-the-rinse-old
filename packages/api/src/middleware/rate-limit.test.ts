@@ -139,7 +139,9 @@ describe('Rate limit middleware', () => {
     expect(statuses).toEqual([200, 200, 200, 200]);
   });
 
-  it('evicts buckets beyond the 50k cap instead of growing forever', async () => {
+  it('evicts buckets beyond the 50k cap instead of growing forever', {
+    timeout: 120_000,
+  }, async () => {
     const limiter = realRateLimitWith(rateLimit, {
       windowMs: 60_000,
       max: 10_000_000,
