@@ -63,7 +63,10 @@ app.use(
 // payload (a 100-item checkout is a few KB) but far below DoS territory.
 app.use(
   '/api/*',
-  bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: 'Request body too large' }, 413) }),
+  bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: (c) => c.json({ error: 'Request body too large' }, 413),
+  }),
 );
 
 app.use('/api/*', rateLimit({ windowMs: 60_000, max: 120 }));
