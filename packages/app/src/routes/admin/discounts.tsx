@@ -86,6 +86,7 @@ function AdminDiscountsPage() {
                   min={1}
                   step={1}
                   value={row.minItems}
+                  aria-label={`Tier ${index + 1} minimum items`}
                   onChange={(event) => setRow(index, { minItems: event.target.value })}
                   className="w-28 rounded-md border border-ink-300 px-2 py-1"
                 />
@@ -97,6 +98,7 @@ function AdminDiscountsPage() {
                   max={100}
                   step={1}
                   value={row.percent}
+                  aria-label={`Tier ${index + 1} discount percent`}
                   onChange={(event) => setRow(index, { percent: event.target.value })}
                   className="w-28 rounded-md border border-ink-300 px-2 py-1"
                 />
