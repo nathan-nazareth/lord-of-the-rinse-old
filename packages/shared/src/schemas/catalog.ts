@@ -26,14 +26,14 @@ export const createAttributeSchema = z.object({
 export const updateAttributeSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   slug: z.string().min(1).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with dashes').optional(),
-  displayOrder: z.number().int().optional(),
+  displayOrder: z.number().int().min(0).max(1_000_000).optional(),
   archived: z.boolean().optional(),
 });
 
 // --- Attribute reference used in variant create/update ---
 export const variantAttributeRefSchema = z.object({
   attributeId: z.string().uuid('Invalid attribute ID'),
-  value: z.string().min(1, 'Value is required'),
+  value: z.string().min(1, 'Value is required').max(100),
 });
 
 export const variantSchema = z.object({
@@ -55,7 +55,10 @@ export const createVariantSchema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
   slug: z.string().min(1, 'Slug is required').max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with dashes'),
   unitPrice: z.string().min(1, 'Price is required').regex(/^\d+(\.\d{1,2})?$/, 'Price must be a valid decimal (e.g. 9.99)'),
-  attributes: z.array(variantAttributeRefSchema).min(1, 'At least one attribute is required'),
+  // A variant references at most one attribute per type (5 types today);
+  // 10 keeps a malformed request from stuffing hundreds of rows into the
+  // variant_attributes join table.
+  attributes: z.array(variantAttributeRefSchema).min(1, 'At least one attribute is required').max(10),
 });
 
 export const updateVariantSchema = z.object({
@@ -64,7 +67,7 @@ export const updateVariantSchema = z.object({
   unitPrice: z.string().min(1).regex(/^\d+(\.\d{1,2})?$/, 'Price must be a valid decimal').optional(),
   enabled: z.boolean().optional(),
   archived: z.boolean().optional(),
-  attributes: z.array(variantAttributeRefSchema).min(1, 'At least one attribute is required').optional(),
+  attributes: z.array(variantAttributeRefSchema).min(1, 'At least one attribute is required').max(10).optional(),
 });
 
 export const catalogResponseSchema = z.object({
