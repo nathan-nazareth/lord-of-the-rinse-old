@@ -4,7 +4,15 @@ import ConfirmationPage from './ConfirmationPage';
 
 describe('ConfirmationPage', () => {
   it('shows the reference, the charged total and the item count', () => {
-    render(<ConfirmationPage itemCount={3} orderReference="LOR-20260530-0007" total="37.50" currency="INR" onContinue={() => {}} />);
+    render(
+      <ConfirmationPage
+        itemCount={3}
+        orderReference="LOR-20260530-0007"
+        total="37.50"
+        currency="INR"
+        onContinue={() => {}}
+      />,
+    );
     expect(screen.getByText('Ref: LOR-20260530-0007')).toBeTruthy();
     expect(screen.getByText(/Total paid:\s*₹\s*37\.50/)).toBeTruthy();
     expect(screen.getByText(/3 soaps/)).toBeTruthy();

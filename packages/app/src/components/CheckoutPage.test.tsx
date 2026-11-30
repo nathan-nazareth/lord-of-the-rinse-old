@@ -42,7 +42,9 @@ function renderPage(overrides: Partial<Parameters<typeof CheckoutPage>[0]> = {})
 
 function fillValidForm(): void {
   fireEvent.change(screen.getByLabelText('Your Name'), { target: { value: 'Jane Doe' } });
-  fireEvent.change(screen.getByLabelText('Email Address'), { target: { value: 'jane@example.com' } });
+  fireEvent.change(screen.getByLabelText('Email Address'), {
+    target: { value: 'jane@example.com' },
+  });
   fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '+1 555 010 9999' } });
 }
 
@@ -70,7 +72,9 @@ describe('CheckoutPage', () => {
     const { onSubmit } = renderPage();
     fireEvent.change(screen.getByLabelText('Your Name'), { target: { value: 'Jane Doe' } });
     fireEvent.change(screen.getByLabelText('Email Address'), { target: { value: 'not-an-email' } });
-    fireEvent.change(screen.getByLabelText('Phone Number'), { target: { value: '+1 555 010 9999' } });
+    fireEvent.change(screen.getByLabelText('Phone Number'), {
+      target: { value: '+1 555 010 9999' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /submit order/i }));
     expect(screen.getByText('Please enter a valid email')).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();
