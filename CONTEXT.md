@@ -59,3 +59,15 @@ A deployment context for commands. `storefront` covers the customer-facing app; 
 - **Context:** The variant matcher skipped any dimension whose selected value was not sold. A selection with nothing left to narrow on matched an arbitrary variant, so the cart could hold a different soap at a different price.
 - **Decision:** A selection that cannot narrow the catalogue matches nothing, and the form says so. Dimensions that no sellable variant carries, a cosmetic colour for instance, still do not narrow the search.
 - **Consequence:** "This combination isn't in the catalogue yet" now means it. The panels read one catalogue and one policy each, and neither has a second copy to drift.
+
+### 2026-11-30 — Every rate limiter owns its buckets
+
+- **Context:** All `rateLimit()` calls shared one module-level bucket map keyed `ip:<addr>`. The `/api/*` limiter and each route limiter (checkout 10/min, admin login 5/min) therefore incremented the same bucket, so every request counted twice against a route's budget: checkout really allowed 5/min and login 2.5/min.
+- **Decision:** Each `rateLimit()` call now namespaces its bucket keys (`lim<seq>:...`). Limits mean what their options say, verified against a live server (a 10/min route blocks exactly at the eleventh request).
+- **Consequence:** A route limiter and the global limiter each keep their own count for the same client. `resetRateLimit()` still clears everything.
+
+### 2026-11-30 — Admin list endpoints hand back a bounded tail
+
+- **Context:** `GET /api/orders` and `GET /api/admin/stock-movements` selected every row ever written before responding; the admin dashboard degraded linearly with order history.
+- **Decision:** Both lists cap at the 500 most recent rows. `production-queue` stays uncapped on purpose: truncating it would silently hide soaps the shop still owes.
+- **Consequence:** Older orders and movement history are reachable by filtering to what you need rather than scrolling one unbounded payload.
