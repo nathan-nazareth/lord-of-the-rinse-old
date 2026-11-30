@@ -111,7 +111,9 @@ Postgres service) and builds every package on push.
   route is mounted before that guard so it stays reachable.
 - **Checkout is concurrency-safe.** It takes a Postgres advisory lock per order
   reference and per variant, allocates from stock and produces the remainder.
-  Never "simplify" those locks away.
+  Never "simplify" those locks away. Under heavy machine load the concurrency
+  suites can still trip a transient Postgres deadlock between parallel
+  checkout transactions; re-run the file on its own before investigating.
 - **better-auth is mounted at `/api/auth/*` but public sign-up is disabled.**
   There is no customer account UI in the app yet.
 - **The admin SQLite tables have their own schema.** They are created with
