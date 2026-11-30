@@ -21,7 +21,7 @@ import { formatMoney } from '../utils/currency';
 
 type SizeLabel = 'S' | 'M' | 'L';
 
-const SIZE_LIMITS: Record<string, { min: number; max: number }> = {
+const SIZE_LIMITS: Record<SoapShape, { min: number; max: number }> = {
   [SoapShape.SQUARE]: { min: 50, max: 100 },
   [SoapShape.OVAL_DIP]: { min: 35, max: 50 },
   [SoapShape.HEART]: { min: 50, max: 75 },
