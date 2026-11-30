@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, createHash } from 'node:crypto';
 import { Hono } from 'hono';
 import { signAdminToken } from '../lib/auth-token';
 import { rateLimit } from '../middleware/rate-limit';
@@ -34,16 +34,22 @@ adminAuthRoutes.post('/login', rateLimit({ windowMs: 60_000, max: 5 }), async (c
     return c.json({ error: 'Password is required' }, 400);
   }
 
-  let expected: Buffer;
+  let rawExpected: Buffer;
   try {
-    expected = getExpected();
+    rawExpected = getExpected();
   } catch (err) {
     console.error('[admin-auth] misconfigured:', err);
     return c.json({ error: 'Admin login is not configured' }, 503);
   }
 
-  const provided = Buffer.from(password, 'utf-8');
-  const match = provided.length === expected.length && timingSafeEqual(provided, expected);
+  // Hash both sides before the constant-time compare. Comparing the raw
+  // buffers would need a length gate (timingSafeEqual throws on a length
+  // mismatch), and that gate leaks the admin password's length through
+  // response timing. Comparing fixed-size SHA-256 digests keeps the
+  // compare constant-time for any input length.
+  const provided = createHash('sha256').update(Buffer.from(password, 'utf-8')).digest();
+  const expected = createHash('sha256').update(rawExpected).digest();
+  const match = timingSafeEqual(provided, expected);
   if (!match) {
     return c.json({ error: 'Invalid password' }, 401);
   }
