@@ -72,8 +72,9 @@ configuration in development. In production `VITE_API_URL` stays empty and the
 | `bun run dev:api`      | Start the API server                                    |
 | `bun run build`        | Build the app into `dist/` and bundle the API handler   |
 | `bun run lint`         | Biome lint across app, api, db and shared               |
+| `bun run typecheck`    | `tsc --noEmit` across app, api, db and shared           |
 | `bun run format`       | Biome format the app with write                         |
-| `bun run test`         | Vitest for the app                                      |
+| `bun run test`         | Vitest for every package                                |
 | `bun run test:e2e`     | Playwright end-to-end tests                             |
 | `bun run --filter @lotr/api test` | Vitest for the API (unit + integration)     |
 
@@ -90,6 +91,22 @@ configuration in development. In production `VITE_API_URL` stays empty and the
 
 The API test files share one database, so `packages/api/vitest.config.ts` disables
 file parallelism.
+
+### CI
+
+`.github/workflows/ci.yml` lints, typechecks, tests and builds every package on
+push and PR. It runs the API integration suites against a `postgres:16` service
+container, so the advisory-lock and row-lock coverage really executes.
+
+### Deployment notes
+
+`vercel.json` builds the SPA into `dist/` and serves the API from the root
+`api/index.ts` shim, which re-exports the bundled `api/_handler.js` produced by
+`bun run build`. The `/api/*` rewrite points there. `wrangler.jsonc` deploys the
+storefront assets to Cloudflare.
+
+The admin SQLite database is a local artifact (recreate it with
+`bun run --filter @lotr/db admin:push` and `admin:seed`); it is gitignored.
 
 ## Admin panel
 
