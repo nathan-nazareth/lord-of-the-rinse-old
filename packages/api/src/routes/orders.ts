@@ -1,7 +1,7 @@
 import { db, sql } from '@lotr/db';
 import { notificationAttempts, orderLines, orders, stockMovements } from '@lotr/db/schema';
 import { orderStatusSchema, statusTransitionSchema, validTransitions } from '@lotr/shared';
-import { and, desc, eq, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, type SQL } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { dispatchNotification } from '../lib/notifications';
 import { rateLimit } from '../middleware/rate-limit';
@@ -33,16 +33,23 @@ ordersRoutes.get('/', async (c) => {
     conditions.push(eq(orders.status, parsed.data));
   }
 
-  const result = await db
-    .select()
-    .from(orders)
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(orders.createdAt))
-    // The operator reads this list top-down; cap it so a year of orders
-    // cannot turn the admin dashboard into a full-table JSON dump.
-    .limit(500);
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
 
-  return c.json({ orders: result });
+  const [result, [{ total }]] = await Promise.all([
+    db
+      .select()
+      .from(orders)
+      .where(where)
+      .orderBy(desc(orders.createdAt))
+      // The operator reads this list top-down; cap it so a year of orders
+      // cannot turn the admin dashboard into a full-table JSON dump.
+      .limit(500),
+    db.select({ total: count() }).from(orders).where(where),
+  ]);
+
+  // `total` is the unfiltered-by-cap count so the admin header can show the
+  // real number even when the list payload is truncated at 500.
+  return c.json({ orders: result, total });
 });
 
 // Get single order with lines and notification attempts
