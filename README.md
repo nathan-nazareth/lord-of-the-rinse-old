@@ -112,6 +112,10 @@ file parallelism.
 push and PR. It runs the API integration suites against a `postgres:16` service
 container, so the advisory-lock and row-lock coverage really executes.
 
+A second `e2e` job boots the Vite dev server and drives the Playwright specs
+with the runner's preinstalled Chrome (no API or database needed — the specs
+intercept their API traffic). Superseded runs on the same ref are cancelled.
+
 ### Deployment notes
 
 `vercel.json` builds the SPA into `dist/` and serves the API from the root
