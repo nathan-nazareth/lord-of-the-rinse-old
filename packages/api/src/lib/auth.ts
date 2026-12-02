@@ -59,6 +59,15 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24, // refresh session every 1 day
     freshAge: 60 * 60 * 24, // session is fresh if created within 1 day
   },
+  // 10 auth requests per minute per IP. better-auth only enables its
+  // limiter in production by default; pin it on so local and test runs
+  // exercise the same behaviour and a dev leak can't brute-force
+  // email+password sign-in.
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 10,
+  },
   trustedOrigins: trustedOrigins.length > 0 ? trustedOrigins : undefined,
   advanced: {
     defaultCookieAttributes: {
