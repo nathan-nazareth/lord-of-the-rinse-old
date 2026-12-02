@@ -31,7 +31,7 @@ test.describe('Admin - sign in and manage the catalog', () => {
 
     const productRequests: Array<string | null> = [];
     await page.route('**/api/admin/products', async (route) => {
-      productRequests.push(route.request().headers()['authorization'] ?? null);
+      productRequests.push(route.request().headers().authorization ?? null);
       await route.fulfill({
         status: 200,
         contentType: 'application/json',

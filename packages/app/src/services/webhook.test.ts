@@ -161,7 +161,6 @@ describe('submitCartToWebhook discount logic', () => {
     expect(sixItemPayload.Discount).toBe('30% (₹360.00)');
     expect(sixItemPayload['Final Total']).toBe('₹840.00');
   });
-
 });
 
 describe('submitCartToWebhook status handling', () => {
@@ -218,8 +217,7 @@ describe('submitCartToWebhook status handling', () => {
     mockFetch.mockResolvedValue({
       ok: false,
       status: 400,
-      json: () =>
-        Promise.resolve({ success: false, message: 'Validation failed' }),
+      json: () => Promise.resolve({ success: false, message: 'Validation failed' }),
     });
     const result = await submitCartToWebhook(
       customer,
