@@ -123,3 +123,59 @@ test('Storefront - Purchase Flow - builds a soap, adds it to the cart and checks
   await expect(page.getByText('0 soaps in your order')).toBeVisible();
   await expect(page.getByText('Nothing here yet')).toBeVisible();
 });
+
+test('Storefront - Purchase Flow - keeps the cart and explains the new price on a 409', async ({
+  page,
+}) => {
+  await page.route('**/api/catalog', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(CATALOG),
+    });
+  });
+
+  // The server refuses the order because the price moved between the
+  // catalog load and checkout (stale quote guard).
+  await page.route('**/api/checkout', async (route) => {
+    await route.fulfill({
+      status: 409,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: 'The price has changed. Please review the new total and try again.',
+        total: '32.35',
+      }),
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /begin creating/i }).click();
+  await page.getByRole('button', { name: 'Square', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose Scent', exact: true }).click();
+  await page.getByRole('button', { name: /^Lavender/ }).click();
+  await page.getByRole('button', { name: /^Size M/ }).click();
+  await page.getByRole('button', { name: 'Choose Color', exact: true }).click();
+  await page.getByRole('button', { name: 'Select Ivory color' }).click();
+  await page.getByRole('button', { name: 'Set Quantity', exact: true }).click();
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to Cart', exact: true }).click();
+  await expect(page.getByText('Added to cart!')).toBeVisible();
+
+  await page.goto('/checkout');
+  await page.locator('#checkout-name').fill('Ada Lovelace');
+  await page.locator('#checkout-email').fill('ada@example.com');
+  await page.locator('#checkout-phone').fill('+44 20 7946 0000');
+  await page.getByRole('button', { name: /Submit Order/ }).click();
+
+  // The refusal surfaces as an alert with the recomputed total, and the
+  // order is not placed.
+  const alert = page.getByRole('alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('The price has changed');
+  await expect(alert).toContainText('$32.35');
+  await expect(page).not.toHaveURL(/confirmation/);
+
+  // The cart survives so the customer can review and retry.
+  await page.goto('/cart');
+  await expect(page.getByText('2 soaps in your order')).toBeVisible();
+});
