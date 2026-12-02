@@ -119,6 +119,9 @@ describe.skipIf(!reachable)('POST /api/orders/:id/retry-notification', () => {
 
   it('refuses to retry an attempt that is not retryable', async () => {
     const orderId = await createOrder();
+    // The background dispatch from checkout must settle first, or it
+    // overwrites the forced status below and the retry succeeds.
+    await waitForAttemptStatus(orderId, 'skipped');
     await client`
       update notification_attempts set status = 'delivered' where order_id = ${orderId}`;
 
