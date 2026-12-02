@@ -89,143 +89,137 @@ describe('POST /api/webhook-submit — error sanitization', () => {
     expect(JSON.stringify(body)).not.toContain('https://');
   });
 
-describe('POST /api/webhook-submit payload shaping', () => {
-  beforeEach(() => {
-    process.env.WEB3FORMS_ACCESS_KEY = 'test-access-key';
-    vi.stubGlobal('fetch', fetchMock);
-    fetchMock.mockReset();
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: () => Promise.resolve(JSON.stringify({ success: true })),
+  describe('POST /api/webhook-submit payload shaping', () => {
+    beforeEach(() => {
+      process.env.WEB3FORMS_ACCESS_KEY = 'test-access-key';
+      vi.stubGlobal('fetch', fetchMock);
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve(JSON.stringify({ success: true })),
+      });
+    });
+
+    const base = {
+      Name: 'Alice',
+      Email: 'alice@example.com',
+      'Order Details': '2x Oval Lavender',
+      'Total items': 2,
+    };
+
+    function downstreamPayload(): Record<string, unknown> {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>;
+    }
+
+    it('forwards the server-side key and allowed fields on success', async () => {
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...base, order_id: 'o-1' }),
+      });
+      expect(res.status).toBe(200);
+      const payload = downstreamPayload();
+      expect(payload.access_key).toBe('test-access-key');
+      expect(payload.Name).toBe('Alice');
+      expect(payload.order_id).toBe('o-1');
+    });
+
+    it('drops client-supplied access_key overrides and unknown fields', async () => {
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...base,
+          access_key: 'attacker-key',
+          BotField: 'spam',
+          cc: 'someone-else',
+        }),
+      });
+      expect(res.status).toBe(200);
+      const payload = downstreamPayload();
+      expect(payload.access_key).toBe('test-access-key');
+      expect(payload).not.toHaveProperty('BotField');
+      expect(payload).not.toHaveProperty('cc');
+    });
+
+    it('flattens control characters in string fields', async () => {
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...base, Name: 'Alice\n\rBob\tCarol\0' }),
+      });
+      expect(res.status).toBe(200);
+      expect(downstreamPayload().Name).toBe('Alice  Bob Carol ');
+    });
+
+    it('truncates long message fields and drops over-long short fields', async () => {
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...base,
+          Name: 'a'.repeat(201),
+          'Order Details': 'd'.repeat(4001),
+        }),
+      });
+      expect(res.status).toBe(200);
+      const payload = downstreamPayload();
+      expect(String(payload.Name)).toHaveLength(200);
+      expect(String(payload['Order Details'])).toHaveLength(4000);
+    });
+
+    it('drops invalid submission_timestamp values and normalizes valid ones', async () => {
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...base,
+          submission_timestamp: 'not-a-date',
+          bogus: '2024',
+        }),
+      });
+      expect(res.status).toBe(200);
+      const payload = downstreamPayload();
+      expect(payload).not.toHaveProperty('submission_timestamp');
+    });
+
+    it('answers 400 on a non-JSON body', async () => {
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: 'definitely not json',
+      });
+      expect(res.status).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('answers 502 when the upstream reports success=false', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve(JSON.stringify({ success: false, message: 'quota exceeded' })),
+      });
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(base),
+      });
+      expect(res.status).toBe(502);
+    });
+
+    it('answers 503 when no access key is configured', async () => {
+      delete process.env.WEB3FORMS_ACCESS_KEY;
+      const res = await app.request('/api/webhook-submit/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(base),
+      });
+      expect(res.status).toBe(503);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
-
-  const base = {
-    Name: 'Alice',
-    Email: 'alice@example.com',
-    'Order Details': '2x Oval Lavender',
-    'Total items': 2,
-  };
-
-  function downstreamPayload(): Record<string, unknown> {
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<
-      string,
-      unknown
-    >;
-  }
-
-  it('forwards the server-side key and allowed fields on success', async () => {
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...base, order_id: 'o-1' }),
-    });
-    expect(res.status).toBe(200);
-    const payload = downstreamPayload();
-    expect(payload.access_key).toBe('test-access-key');
-    expect(payload.Name).toBe('Alice');
-    expect(payload.order_id).toBe('o-1');
-  });
-
-  it('drops client-supplied access_key overrides and unknown fields', async () => {
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...base,
-        access_key: 'attacker-key',
-        BotField: 'spam',
-        cc: 'someone-else',
-      }),
-    });
-    expect(res.status).toBe(200);
-    const payload = downstreamPayload();
-    expect(payload.access_key).toBe('test-access-key');
-    expect(payload).not.toHaveProperty('BotField');
-    expect(payload).not.toHaveProperty('cc');
-  });
-
-  it('flattens control characters in string fields', async () => {
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...base, Name: 'Alice\n\rBob\tCarol\0' }),
-    });
-    expect(res.status).toBe(200);
-    expect(downstreamPayload().Name).toBe('Alice  Bob Carol ');
-  });
-
-  it('truncates long message fields and drops over-long short fields', async () => {
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...base,
-        Name: 'a'.repeat(201),
-        'Order Details': 'd'.repeat(4001),
-      }),
-    });
-    expect(res.status).toBe(200);
-    const payload = downstreamPayload();
-    expect(String(payload.Name)).toHaveLength(200);
-    expect(String(payload['Order Details'])).toHaveLength(4000);
-  });
-
-  it('drops invalid submission_timestamp values and normalizes valid ones', async () => {
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...base,
-        submission_timestamp: 'not-a-date',
-        bogus: '2024',
-      }),
-    });
-    expect(res.status).toBe(200);
-    const payload = downstreamPayload();
-    expect(payload).not.toHaveProperty('submission_timestamp');
-  });
-
-  it('answers 400 on a non-JSON body', async () => {
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: 'definitely not json',
-    });
-    expect(res.status).toBe(400);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('answers 502 when the upstream reports success=false', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: () =>
-        Promise.resolve(
-          JSON.stringify({ success: false, message: 'quota exceeded' }),
-        ),
-    });
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(base),
-    });
-    expect(res.status).toBe(502);
-  });
-
-  it('answers 503 when no access key is configured', async () => {
-    delete process.env.WEB3FORMS_ACCESS_KEY;
-    const res = await app.request('/api/webhook-submit/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(base),
-    });
-    expect(res.status).toBe(503);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});
 
   it('returns a sanitized timeout message on AbortError', async () => {
     const abortError = new Error('The operation was aborted');

@@ -20,7 +20,7 @@ function realRateLimitWith(limiter: typeof rateLimit, options: Parameters<typeof
   return middleware;
 }
 
-const { rateLimit, resetRateLimit, closeRateLimit, bucketCount } = await import('./rate-limit');
+const { rateLimit, resetRateLimit, bucketCount } = await import('./rate-limit');
 
 const app = (options: { windowMs: number; max: number }) =>
   new Hono().use(realRateLimit(options)).get('/', (c) => c.json({ ok: true }));
