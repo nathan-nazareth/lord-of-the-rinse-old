@@ -16,7 +16,7 @@
     "@libsql/client": "^0.17.3",
     "@lotr/db": "workspace:*",
     "@lotr/shared": "workspace:*",
-    "better-auth": "^1.6.11",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.7.0"
   },

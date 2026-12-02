@@ -22,6 +22,7 @@
     "test:coverage": "bun run --filter @lotr/app test:coverage"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.7",
     "@hono/node-server": "^1.19.19",
     "@libsql/client": "^0.17.3",
     "@lotr/db": "*",
@@ -31,7 +32,7 @@
     "@tanstack/react-query-devtools": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/router-vite-plugin": "^1.167.50",
-    "better-auth": "^1.6.11",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
     "react": "^19.3.1",
