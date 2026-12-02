@@ -36,3 +36,17 @@ jobs:
       - run: bun run --filter @lotr/api test
       - run: bun run --filter @lotr/app test
       - run: bun run build
+
+  # The storefront specs boot the real Vite dev server and drive Chrome.
+  # GitHub's Ubuntu runners ship a Chrome binary, so no browser download
+  # is needed; the config's 180 s boot timeout covers the cold cache.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: checks
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test:e2e
