@@ -1,0 +1,1 @@
+ALTER TABLE "notification_attempts" ADD CONSTRAINT "notification_attempts_order_id_unique" UNIQUE("order_id");
