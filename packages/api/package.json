@@ -17,7 +17,7 @@
     "@lotr/db": "workspace:*",
     "@lotr/shared": "workspace:*",
     "better-auth": "^1.6.11",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.7.0"
   },
   "devDependencies": {
