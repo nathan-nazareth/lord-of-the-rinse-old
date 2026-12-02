@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAdminStore } from '@/stores/useAdminStore';
@@ -61,6 +61,8 @@ describe('useUpdateDiscountTiers', () => {
     await act(async () => {
       await expect(result.current.mutateAsync(tiers)).rejects.toThrow('settings too large');
     });
-    expect(result.current.isError).toBe(true);
+    // The rejection resolves before React commits the mutation state; wait
+    // for the commit instead of asserting a moment that may not have flushed.
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });
