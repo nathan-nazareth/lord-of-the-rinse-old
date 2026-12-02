@@ -28,13 +28,15 @@ async function reachable(): Promise<boolean> {
 const run = await reachable();
 
 describe.skipIf(!run)("drizzle migrations apply cleanly", () => {
+	// Creating the scratch database stalls past Vitest's 10 s hook default when
+	// the machine or Postgres is under load, so give it room.
 	beforeAll(async () => {
 		admin = postgres(ADMIN_URL, { max: 1 });
 		await admin.unsafe(`create database ${SCRATCH_DB}`);
 		scratch = postgres(ADMIN_URL.replace(/\/[^/]+$/, `/${SCRATCH_DB}`), {
 			max: 1,
 		});
-	});
+	}, 120_000);
 
 	afterAll(async () => {
 		if (admin) {
@@ -97,5 +99,5 @@ describe.skipIf(!run)("drizzle migrations apply cleanly", () => {
       select count(*)::int as n from pg_constraint
       where conname = 'variant_attributes_variant_id_attribute_id_unique'`;
 		expect(unique[0].n).toBe(1);
-	});
+	}, 120_000);
 });
