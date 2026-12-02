@@ -162,6 +162,125 @@ describe('submitCartToWebhook discount logic', () => {
     expect(sixItemPayload['Final Total']).toBe('₹840.00');
   });
 
+});
+
+describe('submitCartToWebhook status handling', () => {
+  const customer: Customer = {
+    name: 'Test User',
+    email: 'test@example.com',
+    phone: '1234567890',
+  };
+  const TIERS = [
+    { minItems: 4, percent: 15 },
+    { minItems: 2, percent: 10 },
+  ];
+
+  function makeItem(): CartItem {
+    return {
+      id: 'test-id',
+      variantId: '550e8400-e29b-41d4-a716-446655440000',
+      shape: 'oval',
+      scent: 'lavender',
+      color: 'blue',
+      size: '100g',
+      quantity: 1,
+      price: 200,
+      hasLavenderPieces: false,
+      addedAt: new Date().toISOString(),
+    };
+  }
+
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
+  it('fails immediately on 401 and never retries', async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve({ success: false }),
+    });
+    const statuses: string[] = [];
+    const result = await submitCartToWebhook(
+      customer,
+      [makeItem()],
+      (s) => statuses.push(s),
+      undefined,
+      {},
+      TIERS,
+    );
+    expect(result.success).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(statuses).toContain('failed');
+  });
+
+  it('fails immediately on 400 without retrying', async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: () =>
+        Promise.resolve({ success: false, message: 'Validation failed' }),
+    });
+    const result = await submitCartToWebhook(
+      customer,
+      [makeItem()],
+      undefined,
+      undefined,
+      {},
+      TIERS,
+    );
+    expect(result.success).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries on 429 and succeeds on the next attempt', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        json: () => Promise.resolve({ success: false }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ success: true }),
+      });
+    const statuses: string[] = [];
+    const result = await submitCartToWebhook(
+      customer,
+      [makeItem()],
+      (s) => statuses.push(s),
+      undefined,
+      {},
+      TIERS,
+    );
+    expect(result.success).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(statuses).toContain('submitted');
+  });
+
+  it('treats a non-JSON response as a transport error and retries', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.reject(new Error('Unexpected token < in JSON')),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ success: true }),
+      });
+    const result = await submitCartToWebhook(
+      customer,
+      [makeItem()],
+      undefined,
+      undefined,
+      {},
+      TIERS,
+    );
+    expect(result.success).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
   it('regression: sleep() does not leak abort listeners on a long-lived signal across retries', async () => {
     // Force 3 retries (each calls sleep() with the same AbortSignal).
     // If the listener isn't removed after the timer fires, the
