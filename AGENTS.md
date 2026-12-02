@@ -12,7 +12,7 @@ The repository is a **Bun workspace monorepo**:
 | Package | Name | What it holds |
 |---|---|---|
 | `packages/app` | `@lotr/app` | React 19 SPA: storefront + admin panel. Vite 6, TanStack Router (file routes), TanStack Query, Tailwind CSS 4, Zustand. |
-| `packages/api` | `@lotr/api` | Hono HTTP API served by Bun (`@hono/node-server` under Node). Drizzle ORM, Zod validation from `@lotr/shared`. |
+| `packages/api` | `@lotr/api` | Hono HTTP API. `bun run dev:api` serves it through `@hono/node-server`; production runs the same app on Vercel via `src/vercel-entry.ts` (bundled to `api/_handler.js`). Drizzle ORM, Zod validation from `@lotr/shared`. |
 | `packages/db` | `@lotr/db` | Drizzle schemas and clients: Postgres for the catalogue/orders/stock, libsql (SQLite) for the legacy admin tables. |
 | `packages/shared` | `@lotr/shared` | Zod schemas and constants used by both the API and the app. |
 
